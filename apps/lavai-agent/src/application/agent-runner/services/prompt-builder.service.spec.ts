@@ -217,5 +217,11 @@ describe('PromptBuilderService', () => {
       });
       expect(platform[0].content).not.toContain(TITLE);
     });
+
+    it('prioriza o nome da saudação de abertura', () => {
+      const context = '### Saudação de abertura\n\nSou Qualito, assistente.';
+      const system = builder.build(withContext(context), [], [], 'Oi')[0].content ?? '';
+      expect(system).toContain('vale o da saudação');
+    });
   });
 });

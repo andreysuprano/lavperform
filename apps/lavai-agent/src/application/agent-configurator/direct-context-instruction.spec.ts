@@ -25,6 +25,15 @@ describe('tryDirectContextInstruction', () => {
     expect(result?.addition).toContain('Qualito');
   });
 
+  it('sincroniza personaPatch ao definir saudação com nome', () => {
+    const result = tryDirectContextInstruction(
+      'A saudação de abertura deve ser: Olá! Sou **Qualito**, assistente da lavanderia.',
+      '',
+    );
+    expect(result?.personaPatch?.personaName).toBe('Qualito');
+    expect(result?.confirmationMessage).toContain('Qualito');
+  });
+
   it('não grava de novo quando o bloco formatado já está no contexto', () => {
     const context = [
       '### Saudação de abertura',

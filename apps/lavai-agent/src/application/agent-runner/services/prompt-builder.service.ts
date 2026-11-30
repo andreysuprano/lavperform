@@ -54,6 +54,11 @@ function contextPriorityRule(context: string): string {
       'O bloco "Informações já cadastradas desta lavanderia" é registro antigo da forma de atender. Os fatos dele continuam confirmados. A forma de atender escrita ali não vale sobre as regras acima.',
     );
   }
+  if (context.includes('### Saudação de abertura')) {
+    lines.push(
+      'O bloco "### Saudação de abertura" define a primeira mensagem e o nome pelo qual o assistente se apresenta. Na primeira resposta, use esse texto. Se o campo Nome em Personalização divergir, vale o da saudação.',
+    );
+  }
   return lines.join('\n');
 }
 

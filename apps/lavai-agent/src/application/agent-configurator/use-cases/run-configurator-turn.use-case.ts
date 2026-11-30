@@ -39,6 +39,7 @@ import {
   type StoredBlock,
 } from '../configurator-blocks';
 import { applyContextEdits } from '../context-edits';
+import { directPersonaNeedsUpdate, mergeDirectPersonaUpdate } from '../apply-direct-persona-update';
 import { tryDirectContextInstruction, tryManualContextPersist } from '../direct-context-instruction';
 
 const UNAVAILABLE = 'O configurador não está disponível.';
@@ -112,6 +113,7 @@ export class RunConfiguratorTurnUseCase {
       : null;
     const direct = manualFirst ?? tryDirectContextInstruction(input.text, persona.contextPrompt ?? '');
     if (direct) {
+      let mergedContext: string | undefined;
       if (direct.writesContext) {
         const merged = applyContextEdits(persona.contextPrompt ?? '', {
           replacements: direct.replacements,
@@ -120,8 +122,16 @@ export class RunConfiguratorTurnUseCase {
         if (!merged.ok) {
           throw new ConfiguratorReplyError(merged.reason);
         }
-        const savedPersona = await this.agents.updatePersona(target.id, { contextPrompt: merged.context });
-        persona.contextPrompt = savedPersona.contextPrompt ?? merged.context;
+        mergedContext = merged.context;
+      }
+      if (directPersonaNeedsUpdate(direct, direct.writesContext)) {
+        const savedPersona = await this.agents.updatePersona(
+          target.id,
+          mergeDirectPersonaUpdate(direct, mergedContext),
+        );
+        if (mergedContext !== undefined) {
+          persona.contextPrompt = savedPersona.contextPrompt ?? mergedContext;
+        }
         persona.updatedAt = savedPersona.updatedAt;
       }
       const stored: StoredBlock[] = [{ type: 'markdown', content: direct.confirmationMessage }];

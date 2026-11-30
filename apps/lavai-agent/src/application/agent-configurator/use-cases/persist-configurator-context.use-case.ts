@@ -6,7 +6,8 @@ import type { PlatformConversationRepositoryPort } from '../../platform-agent/po
 import { MessageRole } from '../../webhook/ports/conversation.repository.port';
 import { CONFIGURATOR_CODE, joinedMarkdown, type StoredBlock } from '../configurator-blocks';
 import { applyContextEdits } from '../context-edits';
-import { tryManualContextPersist } from '../direct-context-instruction';
+import { directPersonaNeedsUpdate, mergeDirectPersonaUpdate } from '../apply-direct-persona-update';
+import { tryDirectContextInstruction, tryManualContextPersist } from '../direct-context-instruction';
 
 export type PersistConfiguratorContextResult = {
   contextChanged: boolean;
@@ -37,25 +38,31 @@ export class PersistConfiguratorContextUseCase {
       throw new NotFoundException('Agente não encontrado.');
     }
 
-    const manual = tryManualContextPersist(input.text, target.persona.contextPrompt ?? '');
-    if (!manual) {
+    const direct =
+      tryDirectContextInstruction(input.text, target.persona.contextPrompt ?? '') ??
+      tryManualContextPersist(input.text, target.persona.contextPrompt ?? '');
+    if (!direct) {
       throw new BadRequestException('Escreva um pouco mais de texto para gravar.');
     }
 
     let contextChanged = false;
-    if (manual.writesContext) {
+    let mergedContext: string | undefined;
+    if (direct.writesContext) {
       const merged = applyContextEdits(target.persona.contextPrompt ?? '', {
-        replacements: manual.replacements,
-        addition: manual.addition,
+        replacements: direct.replacements,
+        addition: direct.addition,
       });
       if (!merged.ok) {
         throw new BadRequestException(merged.reason);
       }
-      await this.agents.updatePersona(target.id, { contextPrompt: merged.context });
+      mergedContext = merged.context;
       contextChanged = true;
     }
+    if (directPersonaNeedsUpdate(direct, direct.writesContext)) {
+      await this.agents.updatePersona(target.id, mergeDirectPersonaUpdate(direct, mergedContext));
+    }
 
-    const confirmation = manual.confirmationMessage;
+    const confirmation = direct.confirmationMessage;
 
     if (input.recordInChat !== false) {
       const conversation = await this.conversations.upsert({

@@ -1,10 +1,12 @@
 import { applyContextEdits, type ContextChange } from './context-edits';
+import { greetingPersonaPatch, type GreetingPersonaPatch } from './greeting-persona-sync';
 
 export type DirectContextInstruction = {
   replacements: ContextChange[];
   addition: string;
   confirmationMessage: string;
   writesContext: boolean;
+  personaPatch?: GreetingPersonaPatch;
 };
 
 const INFORMATIVE_HINT =
@@ -38,7 +40,7 @@ export function tryDirectContextInstruction(
   if (greeting) {
     const value = greeting[1].trim();
     if (value === '') return null;
-    return buildInstruction('Saudação de abertura', value, contextPrompt, (v) =>
+    const built = buildInstruction('Saudação de abertura', value, contextPrompt, (v) =>
       [
         '### Saudação de abertura',
         'Na primeira resposta da conversa, use exatamente esta mensagem:',
@@ -46,6 +48,17 @@ export function tryDirectContextInstruction(
         v,
       ].join('\n'),
     );
+    if (!built) return null;
+    const patch = greetingPersonaPatch(value);
+    if (patch) {
+      built.personaPatch = patch;
+      if (patch.personaName && built.writesContext) {
+        built.confirmationMessage = `**Gravei** no contexto do agente (*Saudação de abertura*) e atualizei o nome do assistente para *${patch.personaName}*. Já vale no **Testar** — use **Nova conversa** à direita se o chat de teste já estava aberto.`;
+      } else if (patch.personaName && !built.writesContext) {
+        built.confirmationMessage = `Atualizei o nome do assistente para *${patch.personaName}* para combinar com a saudação. Use **Nova conversa** no **Testar**.`;
+      }
+    }
+    return built;
   }
 
   const labeled = userText.match(/^(.{8,140}?)\s+deve\s+ser\s*:\s*([\s\S]+)$/im);
