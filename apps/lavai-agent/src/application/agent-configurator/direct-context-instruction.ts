@@ -153,19 +153,25 @@ function buildInstruction(
 ): DirectContextInstruction | null {
   const addition = formatAddition(value);
   const preview = applyContextEdits(contextPrompt, { replacements: [], addition });
-  if (!preview.ok) return null;
-
-  const already =
-    contextPrompt.includes(value) ||
-    (preview.changes.length === 0 && contextPrompt.trim() !== '' && contextPrompt.includes(addition));
-  const confirmationMessage = already
-    ? `Esse texto já estava no contexto do agente. Se o **Testar** não refletir, abra uma conversa nova.`
-    : `**Gravei** no contexto do agente (*${label}*). Já vale no **Testar**.`;
+  if (!preview.ok) {
+    if (contextPrompt.includes(addition.trim())) {
+      return {
+        replacements: [],
+        addition,
+        confirmationMessage: ALREADY_SAVED_MESSAGE,
+        writesContext: false,
+      };
+    }
+    return null;
+  }
 
   return {
     replacements: [],
     addition,
-    confirmationMessage,
-    writesContext: !already,
+    confirmationMessage: `**Gravei** no contexto do agente (*${label}*). Já vale no **Testar** — use **Nova conversa** à direita se o chat de teste já estava aberto.`,
+    writesContext: true,
   };
 }
+
+const ALREADY_SAVED_MESSAGE =
+  'Esse texto já estava no contexto do agente. Se o **Testar** não refletir, clique em **Nova conversa** no painel à direita.';

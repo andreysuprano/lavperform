@@ -35,6 +35,7 @@ function AIAgentConfiguratorPageBase() {
   const [live, setLive] = useState<LiveActivity[] | null>(null)
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false)
   const [saveOnSend, setSaveOnSend] = useState(false)
+  const [playgroundKey, setPlaygroundKey] = useState(0)
   const bottomRef = useRef<HTMLDivElement | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const { data: agent } = useAIAgent(companyId, agentId)
@@ -98,8 +99,11 @@ function AIAgentConfiguratorPageBase() {
           const gravou =
             blocks.some((block) => block.type === 'proposal' && block.status === 'accepted') ||
             blocks.some((block) => block.type === 'markdown' && block.content.includes('Gravei'))
-          if (gravou && companyId && agentId) {
-            void invalidateQueries.aiAgentDetail(companyId, agentId)
+          if (gravou) {
+            setPlaygroundKey((current) => current + 1)
+            if (companyId && agentId) {
+              void invalidateQueries.aiAgentDetail(companyId, agentId)
+            }
           }
           setMessages((current) => [
             ...current,
@@ -155,6 +159,7 @@ function AIAgentConfiguratorPageBase() {
         recordInChat
       )
       if (response.data.contextChanged) {
+        setPlaygroundKey((current) => current + 1)
         void invalidateQueries.aiAgentDetail(companyId, agentId)
       }
       if (recordInChat) appendAssistantNote(response.data.message)
@@ -198,6 +203,7 @@ function AIAgentConfiguratorPageBase() {
           : await aiAgentService.rejectConfiguratorProposal(companyId, agentId, messageId)
       // Sem recarregar, a configuração avançada mostra o texto antigo e salvar ali desfaz o aceite.
       if (response.data.status === 'accepted') {
+        setPlaygroundKey((current) => current + 1)
         void invalidateQueries.aiAgentDetail(companyId, agentId)
       }
       setMessages((current) =>
@@ -442,7 +448,7 @@ function AIAgentConfiguratorPageBase() {
             borderLeftWidth={{ base: 0, md: '1px' }}
             borderColor="border.muted"
           >
-            <AIAgentPlaygroundPage embedded />
+            <AIAgentPlaygroundPage key={playgroundKey} embedded />
           </Box>
         )}
       </Flex>
