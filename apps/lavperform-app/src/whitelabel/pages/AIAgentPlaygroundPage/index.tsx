@@ -18,7 +18,7 @@ function AIAgentPlaygroundPageBase({ embedded = false }: { embedded?: boolean })
   const navigate = useNavigate()
   const { selectedCompany } = useAuth()
   const companyId = selectedCompany?.id
-  const [sessionId] = useState(() => crypto.randomUUID())
+  const [sessionId, setSessionId] = useState(() => crypto.randomUUID())
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [text, setText] = useState('')
   const [notice, setNotice] = useState<string | null>(null)
@@ -32,6 +32,15 @@ function AIAgentPlaygroundPageBase({ embedded = false }: { embedded?: boolean })
   }, [messages, notice, busy])
 
   useEffect(() => () => abortRef.current?.abort(), [])
+
+  const startNewConversation = () => {
+    abortRef.current?.abort()
+    setSessionId(crypto.randomUUID())
+    setMessages([])
+    setText('')
+    setNotice(null)
+    setBusy(false)
+  }
 
   const send = async () => {
     const content = text.trim()
@@ -93,17 +102,27 @@ function AIAgentPlaygroundPageBase({ embedded = false }: { embedded?: boolean })
         <Text fontWeight="normal" truncate flex="1" minW={0}>
           Testar agente
         </Text>
-        {!embedded && (
+        <Flex gap={2} flexShrink={0}>
           <Button
             size="sm"
-            variant="outline"
+            variant="subtle"
             borderRadius="lg"
-            flexShrink={0}
-            onClick={() => navigate(agentId ? `/whitelabel/ai-agent/${agentId}` : '/whitelabel/ai-agent')}
+            disabled={busy}
+            onClick={startNewConversation}
           >
-            Conversas
+            Nova conversa
           </Button>
-        )}
+          {!embedded && (
+            <Button
+              size="sm"
+              variant="outline"
+              borderRadius="lg"
+              onClick={() => navigate(agentId ? `/whitelabel/ai-agent/${agentId}` : '/whitelabel/ai-agent')}
+            >
+              Conversas
+            </Button>
+          )}
+        </Flex>
       </Flex>
 
       <Stack flex="1" minH={0} overflowY="auto" gap={8} px={{ base: 4, md: 8 }} py={8}>

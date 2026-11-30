@@ -25,12 +25,24 @@ describe('tryDirectContextInstruction', () => {
     expect(result?.addition).toContain('Qualito');
   });
 
-  it('não grava de novo quando o texto já está no contexto', () => {
+  it('não grava de novo quando o bloco formatado já está no contexto', () => {
+    const context = [
+      '### Saudação de abertura',
+      'Na primeira resposta da conversa, use exatamente esta mensagem:',
+      '',
+      'Olá Qualito!',
+    ].join('\n');
+    const result = tryDirectContextInstruction('A saudação de abertura deve ser: Olá Qualito!', context);
+    expect(result?.writesContext).toBe(false);
+    expect(result?.confirmationMessage).toContain('já estava');
+  });
+
+  it('grava quando só parte do texto aparece no contexto antigo', () => {
     const result = tryDirectContextInstruction(
       'A saudação de abertura deve ser: Olá Qualito!',
-      'Olá Qualito! já aqui',
+      'Olá Qualito! já aparecia solto, sem o bloco de saudação',
     );
-    expect(result?.writesContext).toBe(false);
+    expect(result?.writesContext).toBe(true);
   });
 
   it('grava parágrafo informativo sem comando mágico', () => {
