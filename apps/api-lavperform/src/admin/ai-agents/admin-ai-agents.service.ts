@@ -1,10 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { OverAgentApiService } from '../../integrations/over-agent-api/over-agent-api.service';
+import { LavaiAgentApiService } from '../../integrations/over-agent-api/over-agent-api.service';
 import { PromptSheetService } from '../../ai-agent/application/prompt-sheet.service';
 
 export type AdminReprocessAllAiAgentsResult = {
-  configurator: Awaited<ReturnType<OverAgentApiService['reconcileAllConfiguratorContexts']>>;
+  configurator: Awaited<ReturnType<LavaiAgentApiService['reconcileAllConfiguratorContexts']>>;
   sheets: {
     agentsActive: number;
     tried: number;
@@ -24,7 +24,7 @@ export class AdminAiAgentsService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly lavai: OverAgentApiService,
+    private readonly lavai: LavaiAgentApiService,
     private readonly promptSheet: PromptSheetService,
   ) {}
 
