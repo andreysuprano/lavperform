@@ -55,6 +55,26 @@ describe('OrderService', () => {
       expect(repository.createWithRelations).toHaveBeenCalledWith(dto);
       expect(result).toEqual(expectedOrder);
     });
+
+    it('emite order.created com o partnerId da venda', async () => {
+      mockOrderRepository.createWithRelations.mockResolvedValue({ id: 'o1', customerId: 'c1', companyId: 'co1' });
+      await service.create({ companyId: 'co1', partnerId: 'p1' } as CreateOrderDto);
+      expect(mockEventEmitter.emit).toHaveBeenCalledWith('order.created', {
+        orderId: 'o1',
+        customerId: 'c1',
+        companyId: 'co1',
+        partnerId: 'p1',
+      });
+    });
+
+    it('emite partnerId nulo quando a venda não tem parceiro', async () => {
+      mockOrderRepository.createWithRelations.mockResolvedValue({ id: 'o2', customerId: null, companyId: 'co1' });
+      await service.create({ companyId: 'co1' } as CreateOrderDto);
+      expect(mockEventEmitter.emit).toHaveBeenCalledWith(
+        'order.created',
+        expect.objectContaining({ partnerId: null }),
+      );
+    });
   });
 
   describe('findByIntegratorOrderId', () => {

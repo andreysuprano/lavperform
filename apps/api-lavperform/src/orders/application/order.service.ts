@@ -25,6 +25,7 @@ export class OrderService {
         orderId: order.id,
         customerId: order.customerId,
         companyId: order.companyId,
+        partnerId: orderData.partnerId ?? null,
       });
     } catch (error) {
       this.logger.error(`Erro ao emitir evento order.created para cliente ${order.customerId}:`, error);
