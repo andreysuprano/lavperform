@@ -116,9 +116,47 @@ describe('IntegrationSessionService', () => {
         data: expect.objectContaining({
           status: IntegrationSessionStatus.ACTIVE,
           expiresAt: nextExpiry,
-          refreshAfter: new Date(nextExpiry.getTime() - 5 * 60 * 1000),
+          refreshAfter: new Date(NOW.getTime() + 45 * 60 * 1000),
           lockedUntil: null,
           lastError: null,
+        }),
+      }),
+    );
+  });
+
+  it('renova a Linvo com token de renovação opaco depois que o acesso vence', async () => {
+    const { prisma, engine, service } = harness();
+    const nextExpiry = new Date(NOW.getTime() + 2 * 60 * 60 * 1000);
+    prisma.integrationSession.findMany.mockResolvedValue([
+      {
+        ...dueSession('token-vencido'),
+        expiresAt: new Date(NOW.getTime() - 60 * 1000),
+        integration: {
+          merchantId: 'loja-1',
+          digitalMenuUrl: null,
+          apiSecret: '"refresh-opaco"',
+        },
+      },
+    ]);
+    prisma.integrationSession.updateMany.mockResolvedValue({ count: 1 });
+    engine.refresh.mockResolvedValue({
+      accessToken: 'token-novo',
+      expiresAt: nextExpiry,
+      refreshToken: 'refresh-novo',
+    });
+
+    await service.refreshDue(NOW);
+
+    expect(engine.refresh).toHaveBeenCalledWith(
+      expect.objectContaining({
+        partnerSlug: 'MAXLAV',
+        refreshToken: 'refresh-opaco',
+      }),
+    );
+    expect(prisma.integrationSession.update).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          status: IntegrationSessionStatus.NEEDS_REAUTH,
         }),
       }),
     );
@@ -243,6 +281,54 @@ describe('IntegrationSessionService', () => {
     await service.refreshDue(NOW);
 
     expect(engine.refresh).not.toHaveBeenCalled();
+  });
+
+  it('recupera a Linvo que pedia novo cadastro quando o token de renovação existe', async () => {
+    const { prisma, engine, service } = harness();
+    const nextExpiry = new Date(NOW.getTime() + 2 * 60 * 60 * 1000);
+    prisma.integrationSession.findUnique
+      .mockResolvedValueOnce({
+        id: 'session-1',
+        integrationId: 'integration-1',
+        companyId: 'company-1',
+        partnerSlug: 'MAXLAV',
+        status: IntegrationSessionStatus.NEEDS_REAUTH,
+        accessTokenEnc: cipher.encrypt('token-vencido'),
+        expiresAt: new Date(NOW.getTime() - 60 * 1000),
+        refreshAfter: new Date(NOW.getTime() - 60 * 1000),
+      })
+      .mockResolvedValueOnce({
+        id: 'session-1',
+        status: IntegrationSessionStatus.ACTIVE,
+        accessTokenEnc: cipher.encrypt('token-novo'),
+      });
+    prisma.integrationSession.update.mockResolvedValue({});
+    prisma.integrationSession.updateMany.mockResolvedValue({ count: 1 });
+    engine.refresh.mockResolvedValue({
+      accessToken: 'token-novo',
+      expiresAt: nextExpiry,
+      refreshToken: 'refresh-novo',
+    });
+
+    await expect(
+      service.ensureFreshAccess(
+        {
+          id: 'integration-1',
+          companyId: 'company-1',
+          apiKey: 'token-vencido',
+          apiSecret: 'refresh-opaco',
+        },
+        'MAXLAV',
+        NOW,
+      ),
+    ).resolves.toBe('token-novo');
+
+    expect(engine.refresh).toHaveBeenCalledWith(
+      expect.objectContaining({
+        partnerSlug: 'MAXLAV',
+        refreshToken: 'refresh-opaco',
+      }),
+    );
   });
 
   it('para a importação quando a sessão pede novo cadastro', async () => {

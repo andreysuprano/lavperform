@@ -5,8 +5,8 @@ import { InjectQueue } from '@nestjs/bull';
 import { QUEUE_NAMES } from '../../../common/queue/queue.constants';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { getOpeningHoursTimezone } from '../../../common/utils/date.utils';
+import { maxlavCatchupDates } from '../api/maxlav-day';
 import {
-  catchupDates,
   salesBackfill90JobId,
   salesCatchupJobId,
 } from '../../sales-import/sales-import-schedule';
@@ -35,7 +35,7 @@ export class MaxlavSalesTasks {
 
     try {
       const now = new Date();
-      const { today, yesterday } = catchupDates(now);
+      const { today, yesterday } = maxlavCatchupDates(now);
       const companies = await this.findActiveMaxlavCompanies();
 
       this.logger.log(

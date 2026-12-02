@@ -7,6 +7,7 @@ import {
   sleep as paceSleep,
   with429Retry,
 } from '../../sales-import/partner-http-pace';
+import { maxlavDayBounds } from './maxlav-day';
 import { MaxlavOrder, MaxlavOrdersResponse } from './maxlav.types';
 
 const INTER_REQUEST_DELAY_MS = DEFAULT_PARTNER_HTTP_DELAY_MS;
@@ -24,20 +25,6 @@ export class MaxlavService {
 
   private sleep(ms: number): Promise<void> {
     return paceSleep(ms);
-  }
-
-  /**
-   * Converte uma data YYYY-MM-DD em ISO datetime de início do dia (UTC).
-   */
-  private toBeginDate(date: string): string {
-    return `${date}T00:00:00.000Z`;
-  }
-
-  /**
-   * Converte uma data YYYY-MM-DD em ISO datetime de fim do dia (UTC).
-   */
-  private toEndDate(date: string): string {
-    return `${date}T23:59:59.999Z`;
   }
 
   /**
@@ -63,7 +50,7 @@ export class MaxlavService {
                 params: {
                   page,
                   limit,
-                  mask: false,
+                  mask: true,
                   showName: true,
                   period: 'custom',
                   beginDate,
@@ -106,9 +93,11 @@ export class MaxlavService {
       this.logger.error(
         `Erro ao buscar pedidos Maxlav (página ${page}): ${errorMessage}`,
       );
-      throw new Error(
+      const wrapped = new Error(
         `Não foi possível buscar pedidos Maxlav (página ${page}): ${errorMessage}`,
       );
+      (wrapped as Error & { status?: number }).status = status;
+      throw wrapped;
     }
   }
 
@@ -118,8 +107,7 @@ export class MaxlavService {
    * @param date     - Data no formato YYYY-MM-DD
    */
   async getDailySales(apiToken: string, date: string): Promise<MaxlavOrder[]> {
-    const beginDate = this.toBeginDate(date);
-    const endDate = this.toEndDate(date);
+    const { beginDate, endDate } = maxlavDayBounds(date);
     const pageSize = 100;
     const allOrders: MaxlavOrder[] = [];
     let page = 1;

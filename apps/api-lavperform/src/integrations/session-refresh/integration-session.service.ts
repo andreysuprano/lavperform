@@ -8,8 +8,8 @@ import {
   clipError,
   PastedTokenPlan,
   normalizeAccessToken,
-  readJwtExpiry,
-  refreshAfterFor,
+  planPastedToken,
+  schedulePartnerRefresh,
   SESSION_LOCK_MS,
   SESSION_REFRESH_BACKOFF_MS,
 } from './session-window';
@@ -130,6 +130,117 @@ export class IntegrationSessionService {
     }
   }
 
+  /**
+   * Token que a importação deve usar agora. Se o acesso venceu, ou a sessão
+   * pediu novo cadastro, tenta a Linvo com o token de renovação antes de desistir.
+   */
+  async ensureFreshAccess(
+    integration: {
+      id: string;
+      companyId: string;
+      apiKey?: string | null;
+      apiSecret?: string | null;
+      merchantId?: string | null;
+      digitalMenuUrl?: string | null;
+    },
+    partnerSlug: string,
+    now = new Date(),
+    options?: { force?: boolean },
+  ): Promise<string | null> {
+    const slug = partnerSlug.trim().toUpperCase();
+    const refreshToken = usableRefreshToken(slug, integration.apiSecret);
+    let row = await this.prisma.integrationSession.findUnique({
+      where: { integrationId: integration.id },
+    });
+
+    if (!row) {
+      const plan = planPastedToken(
+        slug,
+        integration.apiKey ?? undefined,
+        now,
+        refreshToken || undefined,
+      );
+      if (plan.kind !== 'track') {
+        const fallback = normalizeAccessToken(integration.apiKey ?? undefined);
+        return fallback || null;
+      }
+      await this.persist(integration.id, integration.companyId, slug, plan);
+      row = await this.prisma.integrationSession.findUnique({
+        where: { integrationId: integration.id },
+      });
+      if (!row) {
+        return normalizeAccessToken(integration.apiKey ?? undefined) || null;
+      }
+    }
+
+    const needsRefresh =
+      options?.force === true ||
+      row.status === IntegrationSessionStatus.NEEDS_REAUTH ||
+      row.expiresAt.getTime() <= now.getTime() ||
+      row.refreshAfter.getTime() <= now.getTime();
+
+    if (!needsRefresh) {
+      return this.readStoredAccess(row.id, row.accessTokenEnc, integration.apiKey);
+    }
+
+    if (!refreshToken && row.expiresAt.getTime() <= now.getTime()) {
+      if (row.status !== IntegrationSessionStatus.NEEDS_REAUTH) {
+        await this.markNeedsReauth(
+          row.id,
+          'O token expirou antes de ser renovado. Cole um token ainda válido.',
+        );
+      }
+      return null;
+    }
+
+    if (!refreshToken && row.status === IntegrationSessionStatus.NEEDS_REAUTH) {
+      return null;
+    }
+
+    if (
+      row.status === IntegrationSessionStatus.NEEDS_REAUTH ||
+      row.refreshAfter.getTime() > now.getTime()
+    ) {
+      await this.prisma.integrationSession.update({
+        where: { id: row.id },
+        data: {
+          status: IntegrationSessionStatus.ACTIVE,
+          refreshAfter: now,
+          lockedUntil: null,
+        },
+      });
+    }
+
+    await this.refreshOne(
+      {
+        id: row.id,
+        integrationId: row.integrationId,
+        companyId: row.companyId,
+        partnerSlug: row.partnerSlug,
+        accessTokenEnc: row.accessTokenEnc,
+        expiresAt: row.expiresAt,
+        integration: {
+          merchantId: integration.merchantId ?? null,
+          digitalMenuUrl: integration.digitalMenuUrl ?? null,
+          apiSecret: integration.apiSecret ?? null,
+        },
+      },
+      now,
+    );
+
+    const updated = await this.prisma.integrationSession.findUnique({
+      where: { id: row.id },
+    });
+    if (!updated || updated.status === IntegrationSessionStatus.NEEDS_REAUTH) {
+      return null;
+    }
+    return this.readStoredAccess(
+      updated.id,
+      updated.accessTokenEnc,
+      integration.apiKey,
+    );
+  }
+
   async refreshDue(now = new Date()): Promise<void> {
     const due = await this.prisma.integrationSession.findMany({
       where: {
@@ -164,15 +275,11 @@ export class IntegrationSessionService {
     });
     if (claimed.count !== 1) return;
 
-    const linvoRefreshToken =
-      session.partnerSlug === 'MAXLAV'
-        ? normalizeAccessToken(session.integration.apiSecret ?? undefined)
-        : '';
-    const linvoRefreshExpiry = linvoRefreshToken
-      ? readJwtExpiry(linvoRefreshToken)
-      : null;
-    const linvoCanRefresh =
-      linvoRefreshExpiry != null && linvoRefreshExpiry.getTime() > now.getTime();
+    const linvoRefreshToken = usableRefreshToken(
+      session.partnerSlug,
+      session.integration.apiSecret,
+    );
+    const linvoCanRefresh = linvoRefreshToken.length > 0;
 
     if (session.expiresAt.getTime() <= now.getTime() && !linvoCanRefresh) {
       await this.markNeedsReauth(
@@ -188,13 +295,19 @@ export class IntegrationSessionService {
     try {
       current = this.cipher.decrypt(session.accessTokenEnc);
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      await this.markNeedsReauth(session.id, message);
-      return;
+      if (!linvoCanRefresh) {
+        const message = error instanceof Error ? error.message : String(error);
+        await this.markNeedsReauth(session.id, message);
+        return;
+      }
+      current = linvoRefreshToken;
     }
     if (!current) {
-      await this.markNeedsReauth(session.id, 'Token da sessão ausente');
-      return;
+      if (!linvoCanRefresh) {
+        await this.markNeedsReauth(session.id, 'Token da sessão ausente');
+        return;
+      }
+      current = linvoRefreshToken;
     }
 
     try {
@@ -218,7 +331,12 @@ export class IntegrationSessionService {
         data: {
           accessTokenEnc: this.cipher.encrypt(next.accessToken),
           expiresAt: next.expiresAt,
-          refreshAfter: scheduleNextRefresh(next.expiresAt, next.refreshAfter, now),
+          refreshAfter: schedulePartnerRefresh(
+            session.partnerSlug,
+            next.expiresAt,
+            next.refreshAfter,
+            now,
+          ),
           status: IntegrationSessionStatus.ACTIVE,
           lockedUntil: null,
           lastRefreshedAt: now,
@@ -275,6 +393,23 @@ export class IntegrationSessionService {
     await this.markNeedsReauth(row.id, message);
   }
 
+  private async readStoredAccess(
+    id: string,
+    accessTokenEnc: string,
+    fallback?: string | null,
+  ): Promise<string | null> {
+    try {
+      const stored = this.cipher.decrypt(accessTokenEnc);
+      if (stored) return stored;
+      const legacy = normalizeAccessToken(fallback ?? undefined);
+      return legacy || null;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      await this.markNeedsReauth(id, message);
+      return null;
+    }
+  }
+
   private async markNeedsReauth(id: string, message: string): Promise<void> {
     await this.prisma.integrationSession.update({
       where: { id },
@@ -287,17 +422,12 @@ export class IntegrationSessionService {
   }
 }
 
-function scheduleNextRefresh(
-  expiresAt: Date,
-  requested: Date | undefined,
-  now: Date,
-): Date {
-  if (
-    requested &&
-    requested.getTime() > now.getTime() &&
-    requested.getTime() < expiresAt.getTime()
-  ) {
-    return requested;
-  }
-  return refreshAfterFor(expiresAt, now);
+function usableRefreshToken(
+  partnerSlug: string,
+  rawRefreshToken?: string | null,
+): string {
+  if (partnerSlug.trim().toUpperCase() !== 'MAXLAV') return '';
+  const token = normalizeAccessToken(rawRefreshToken ?? undefined);
+  if (!token || token === '••••••••') return '';
+  return token;
 }

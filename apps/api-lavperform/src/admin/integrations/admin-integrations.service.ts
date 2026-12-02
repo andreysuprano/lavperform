@@ -219,7 +219,11 @@ export class AdminIntegrationsService {
     const partner = await this.getPartnerOrThrow(dto.partnerId);
     const merged = this.mergeFields({}, dto);
     this.assertValidFields(partner.partnerSlug, merged);
-    const pasted = this.guardPastedToken(partner.partnerSlug, dto.apiKey);
+    const pasted = this.guardPastedToken(
+      partner.partnerSlug,
+      dto.apiKey,
+      merged.apiSecret,
+    );
 
     const existing =
       await this.digitalMenuIntegrationRepository.findByCompanyAndPartner(
@@ -271,8 +275,12 @@ export class AdminIntegrationsService {
     const merged = this.mergeFields(existing, dto);
     this.assertValidFields(existing.partner?.partnerSlug, merged);
     const pasted =
-      dto.apiKey !== undefined
-        ? this.guardPastedToken(existing.partner?.partnerSlug, dto.apiKey)
+      dto.apiKey !== undefined || dto.apiSecret !== undefined
+        ? this.guardPastedToken(
+            existing.partner?.partnerSlug,
+            dto.apiKey !== undefined ? dto.apiKey : existing.apiKey,
+            dto.apiSecret !== undefined ? dto.apiSecret : existing.apiSecret,
+          )
         : { kind: 'ignore' as const };
 
     await this.digitalMenuIntegrationRepository.update(
@@ -530,8 +538,9 @@ export class AdminIntegrationsService {
   private guardPastedToken(
     partnerSlug: string | undefined,
     apiKey: string | undefined,
+    apiSecret?: string,
   ) {
-    const plan = planPastedToken(partnerSlug, apiKey);
+    const plan = planPastedToken(partnerSlug, apiKey, new Date(), apiSecret);
     if (plan.kind === 'expired') {
       throw new BadRequestException(plan.message);
     }

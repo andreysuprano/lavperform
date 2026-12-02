@@ -408,6 +408,8 @@ export class OnboardingService {
     const pasted = planPastedToken(
       partner?.partnerSlug,
       digitalMenuIntegrationDto.apiKey,
+      new Date(),
+      digitalMenuIntegrationDto.apiSecret,
     );
     if (pasted.kind === 'expired') {
       throw new BadRequestException(pasted.message);

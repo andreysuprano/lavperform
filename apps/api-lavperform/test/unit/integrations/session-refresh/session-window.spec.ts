@@ -32,6 +32,41 @@ describe('planPastedToken', () => {
     });
   });
 
+  it('acompanha a MaxLav pelo token de renovação quando o acesso não é JWT', () => {
+    const plan = planPastedToken('MAXLAV', '"chave-estatica"', NOW, 'refresh-opaco');
+
+    expect(plan.kind).toBe('track');
+    if (plan.kind !== 'track') return;
+    expect(plan.accessToken).toBe('chave-estatica');
+    expect(plan.refreshAfter.toISOString()).toBe(
+      new Date(NOW.getTime() + 60 * 1000).toISOString(),
+    );
+  });
+
+  it('aceita acesso vencido da MaxLav quando o token de renovação está salvo', () => {
+    const token = jwtWithExp(NOW.getTime() / 1000 - 60);
+    const plan = planPastedToken('MAXLAV', token, NOW, 'refresh-opaco');
+
+    expect(plan.kind).toBe('track');
+    if (plan.kind !== 'track') return;
+    expect(plan.refreshAfter.toISOString()).toBe(
+      new Date(NOW.getTime() + 60 * 1000).toISOString(),
+    );
+  });
+
+  it('renova a MaxLav no meio da validade de duas horas', () => {
+    const expiresAt = new Date(NOW.getTime() + 2 * 60 * 60 * 1000);
+    const token = jwtWithExp(expiresAt.getTime() / 1000);
+    const plan = planPastedToken('MAXLAV', token, NOW, 'refresh-opaco');
+
+    expect(plan.kind).toBe('track');
+    if (plan.kind !== 'track') return;
+    expect(plan.expiresAt.toISOString()).toBe(expiresAt.toISOString());
+    expect(plan.refreshAfter.toISOString()).toBe(
+      new Date(NOW.getTime() + 45 * 60 * 1000).toISOString(),
+    );
+  });
+
   it('acompanha o cookie opaco do SisLav e consulta a sessão em uma hora', () => {
     const plan = planPastedToken('SISLAV', 'authjs.session-token=cookie-vivo', NOW);
     expect(plan.kind).toBe('track');
