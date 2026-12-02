@@ -45,6 +45,7 @@ import { HybexEssenceModule } from './integrations/hybex-essence/hybex-essence.m
 import { RfvEngineModule } from './rfv-engine/rfv-engine.module';
 import { ConversionWindowModule } from './conversion-window/conversion-window.module';
 import { SaleAttributionModule } from './sale-attribution/sale-attribution.module';
+import { DataFreshnessModule } from './data-freshness/data-freshness.module';
 import { CouponsModule } from './coupons/coupons.module';
 import { SolvefyAdsModule } from './solvefyads/solvefyads.module';
 import { CreditsModule } from './credits/credits.module';
@@ -115,6 +116,7 @@ import { SocialPublishingModule } from './social-publishing/social-publishing.mo
     RfvEngineModule,
     ConversionWindowModule,
     SaleAttributionModule,
+    DataFreshnessModule,
     CouponsModule,
     SolvefyAdsModule,
     CreditsModule,

@@ -2,6 +2,7 @@ import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiParam, ApiQuery } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
 import { DashboardService } from './dashboard.service';
+import { DataFreshnessService } from '../data-freshness/data-freshness.service';
 import { DateFilter } from 'src/common/utils/dateFilter';
 import { DateRangeFilterDto } from '../common/dto/date-range-filter.dto';
 
@@ -10,7 +11,17 @@ import { DateRangeFilterDto } from '../common/dto/date-range-filter.dto';
 @UseGuards(AuthGuard('jwt'))
 @ApiBearerAuth()
 export class DashboardController {
-  constructor(private readonly dashboardService: DashboardService) {}
+  constructor(
+    private readonly dashboardService: DashboardService,
+    private readonly dataFreshnessService: DataFreshnessService,
+  ) {}
+
+  @Get('data-freshness/:companyId')
+  @ApiOperation({ summary: 'Hora em que a última informação chegou e integrações conectadas' })
+  @ApiParam({ name: 'companyId', description: 'ID da empresa' })
+  getDataFreshness(@Param('companyId') companyId: string) {
+    return this.dataFreshnessService.getForCompany(companyId);
+  }
 
   @Get('customers-summary/:companyId')
   @ApiOperation({ summary: 'Obter dados do dashboard' })

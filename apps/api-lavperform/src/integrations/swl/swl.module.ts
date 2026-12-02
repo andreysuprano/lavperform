@@ -11,6 +11,7 @@ import { QUEUE_NAMES } from '../../common/queue/queue.constants';
 import { workerProviders } from '../../common/queue/worker-runtime.config';
 import { SalesImportModule } from '../sales-import/sales-import.module';
 import { RedisModule } from '../../common/redis/redis.module';
+import { DataFreshnessModule } from '../../data-freshness/data-freshness.module';
 import { SwlService } from './api/swl.service';
 import { SwlSalesService } from './application/swl-sales.service';
 import { SwlSalesProcessor } from './infrastructure/jobs/swl-sales.processor';
@@ -27,6 +28,7 @@ import { SwlController } from './presentation/swl.controller';
     CustomersModule,
     OrderModule,
     RedisModule,
+    DataFreshnessModule,
     BullModule.registerQueue(
       {
         name: QUEUE_NAMES.SWL_SALES_IMPORT,

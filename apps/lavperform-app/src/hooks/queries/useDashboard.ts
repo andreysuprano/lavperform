@@ -19,6 +19,24 @@ function dateRangeQueryKey(value: DateRangeValue): string {
 }
 
 /**
+ * Hora em que a última informação chegou. Rebusca a cada minuto para o selo
+ * da home andar enquanto a página está aberta.
+ */
+export function useDashboardDataFreshness(companyId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.dashboard.dataFreshness(companyId || ''),
+    queryFn: async () => {
+      if (!companyId) throw new Error('Company ID is required')
+      const response = await dashboardService.getDataFreshness(companyId)
+      return response.data
+    },
+    enabled: !!companyId,
+    staleTime: 60_000,
+    refetchInterval: 60_000,
+  })
+}
+
+/**
  * Hook para buscar dados de clientes do dashboard
  */
 export function useDashboardCustomers(companyId: string | undefined) {

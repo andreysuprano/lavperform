@@ -15,6 +15,7 @@ import { IDigitalMenuIntegrationRepository } from '../../../partners/domain/digi
 import { DigitalMenuIntegration } from '../../../partners/domain/digital-menu-integration.entity';
 import { CustomerIdentityService } from '../../../customers/application/customer-identity.service';
 import { OrderService } from '../../../orders/application/order.service';
+import { DataFreshnessService } from '../../../data-freshness/data-freshness.service';
 import { CreateOrderDto } from '../../../orders/application/dto/create-order.dto';
 import { toDateOnlyString } from '../../../common/utils/date.utils';
 import { resolveImportDateRange } from '../../import-date-range.util';
@@ -146,6 +147,7 @@ export class SwlSalesService {
     private readonly importQueue: Queue,
     @InjectQueue(QUEUE_NAMES.SWL_SALE_PROCESS)
     private readonly saleQueue: Queue,
+    private readonly dataFreshness: DataFreshnessService,
     @Optional() private readonly redis?: RedisService,
   ) {}
 
@@ -199,7 +201,13 @@ export class SwlSalesService {
     const token = integration.apiKey as string;
 
     try {
-      await this.runSync(companyId, token, mode, range);
+      await this.runSync(
+        companyId,
+        token,
+        integration.partnerId ?? null,
+        mode,
+        range,
+      );
     } catch (error) {
       if (
         error instanceof SwlPermanentHttpError &&
@@ -274,6 +282,7 @@ export class SwlSalesService {
   private async runSync(
     companyId: string,
     token: string,
+    partnerId: string | null,
     requestedMode: SwlSyncMode,
     range?: SwlSyncRange,
   ): Promise<void> {
@@ -306,8 +315,21 @@ export class SwlSalesService {
         listQuery({ updatedSince: customersSince }, cursor),
       ),
     );
+    let customerSaved = false;
+    const savedUpdates: string[] = [];
     for (const cliente of clientes) {
-      await this.processCustomer(companyId, cliente);
+      if (await this.processCustomer(companyId, cliente)) {
+        customerSaved = true;
+        if (cliente.atualizadoEm) savedUpdates.push(cliente.atualizadoEm);
+      }
+    }
+    // A consulta recua 5 minutos do marco: só conta cliente alterado depois dele.
+    const previousCustomers = state?.customersWatermark ?? null;
+    const newCustomerData = previousCustomers
+      ? nextSwlWatermark(previousCustomers, savedUpdates) !== previousCustomers
+      : customerSaved;
+    if (newCustomerData) {
+      await this.dataFreshness.markReceived(companyId, partnerId);
     }
     await this.advanceWatermark(
       companyId,
@@ -424,17 +446,18 @@ export class SwlSalesService {
     }
   }
 
+  /** Devolve true quando o cliente foi gravado. */
   private async processCustomer(
     companyId: string,
     cliente: SwlCliente,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const customer = await this.customerIdentityService.resolveForSale({
       companyId,
       salesChannel: 'SWL',
       incoming: swlCustomerIncoming(cliente),
     });
     if (!customer) {
-      return;
+      return false;
     }
     await this.swlLinks.upsert({
       where: {
@@ -443,6 +466,7 @@ export class SwlSalesService {
       create: { companyId, swlCustomerId: cliente.id, customerId: customer.id },
       update: { customerId: customer.id },
     });
+    return true;
   }
 
   private async processDeletedCustomer(

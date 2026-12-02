@@ -2,6 +2,7 @@ import type {
   DashCampaignsProps,
   DashCustomersInsightsProps,
   DashCustomersProps,
+  DashDataFreshnessProps,
 } from '@/types'
 
 import { client } from './client'
@@ -35,6 +36,12 @@ export const dashboardService = {
     return await client.get<DashCampaignsProps>(
       `/dashboard/campaigns-summary/${companyId}`,
       { params }
+    )
+  },
+
+  async getDataFreshness(companyId: string) {
+    return await client.get<DashDataFreshnessProps>(
+      `/dashboard/data-freshness/${companyId}`
     )
   },
 }

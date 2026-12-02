@@ -1,6 +1,7 @@
 export * from './Campaignchart/CampaignChart'
 export * from './IncentivizedSalesCard/IncentivizedSalesCard'
 export * from './ChartMetricCard/ChartMetricCard'
+export * from './DashboardDataFreshness/DashboardDataFreshness'
 export * from './DashboardHeroBanner/DashboardHeroBanner'
 export * from './DashboardIncentivizedSalesPanel/DashboardIncentivizedSalesPanel'
 export * from './DashboardOpsMetrics/DashboardOpsMetrics'

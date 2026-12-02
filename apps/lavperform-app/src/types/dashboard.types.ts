@@ -128,3 +128,11 @@ export type DashboardRecentSale = {
   saleAmount: number
   saleDate: string
 }
+
+/** Hora em que a última informação chegou e integrações conectadas. */
+export type DashDataFreshnessProps = {
+  /** ISO. Nulo enquanto nenhuma informação chegou. */
+  lastReceivedAt: string | null
+  lastSourceName: string | null
+  connectedSources: string[]
+}
