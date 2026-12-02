@@ -104,6 +104,7 @@ model Company {
   storeSocialConnections    StoreSocialConnection[]
   swlSyncState              SwlSyncState?
   swlCustomerLinks          SwlCustomerLink[]
+  dataFreshness             CompanyDataFreshness?
 
   @@index([businessPartnerId])
   @@index([deletedAt])
@@ -346,6 +347,19 @@ model Partner {
   digitalMenuIntegrations DigitalMenuIntegration[]
   baseUrlWebhook          String?
   orders                  Order[]
+  dataFreshness           CompanyDataFreshness[]
+}
+
+/// Hora em que a última informação (venda nova ou cliente da SWL) chegou. Uma linha por empresa.
+model CompanyDataFreshness {
+  companyId      String   @id
+  company        Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  lastReceivedAt DateTime
+  lastPartnerId  String?
+  lastPartner    Partner? @relation(fields: [lastPartnerId], references: [id], onDelete: SetNull)
+  updatedAt      DateTime @updatedAt
+
+  @@map("company_data_freshness")
 }
 
 enum ApiKeyStatus {
