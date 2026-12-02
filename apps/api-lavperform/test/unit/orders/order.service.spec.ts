@@ -64,7 +64,17 @@ describe('OrderService', () => {
         customerId: 'c1',
         companyId: 'co1',
         partnerId: 'p1',
+        salesChannel: null,
       });
+    });
+
+    it('emite order.created com o canal da venda', async () => {
+      mockOrderRepository.createWithRelations.mockResolvedValue({ id: 'o3', customerId: null, companyId: 'co1' });
+      await service.create({ companyId: 'co1', salesChannel: 'CICCLO' } as CreateOrderDto);
+      expect(mockEventEmitter.emit).toHaveBeenCalledWith(
+        'order.created',
+        expect.objectContaining({ partnerId: null, salesChannel: 'CICCLO' }),
+      );
     });
 
     it('emite partnerId nulo quando a venda não tem parceiro', async () => {

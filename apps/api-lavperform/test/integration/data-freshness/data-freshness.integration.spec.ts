@@ -7,6 +7,8 @@ import { DataFreshnessService } from '../../../src/data-freshness/data-freshness
 import { DatabaseCleaner } from '../utils/db-cleaner';
 import { AuthHelper } from '../utils/auth-helper';
 import { TestApp } from '../utils/test-app';
+import { OrderService } from '../../../src/orders/application/order.service';
+import { CreateOrderDto } from '../../../src/orders/application/dto/create-order.dto';
 
 describe('DataFreshness (Integration)', () => {
   let prisma: PrismaClient;
@@ -113,6 +115,40 @@ describe('DataFreshness (Integration)', () => {
         .set('Authorization', `Bearer ${authToken}`);
       expect(res.body.lastSourceName).toBe('VM Lav');
       expect(Number.isNaN(Date.parse(res.body.lastReceivedAt))).toBe(false);
+    });
+
+    it('venda de integração sem partnerId é marcada com o parceiro da integração', async () => {
+      const ciccloReal = await prisma.partner.create({ data: { name: 'Cicclo', partnerSlug: 'CICCLO' } });
+      await prisma.digitalMenuIntegration.create({ data: { companyId, partnerId: ciccloReal.id, active: true } });
+      const now = new Date();
+      await app.get(OrderService).create({
+        externalOrderId: 'cicclo-1',
+        displayId: 1,
+        merchantId: 0,
+        status: 'CONCLUDED',
+        orderType: 'DELIVERY',
+        orderTiming: 'IMMEDIATE',
+        salesChannel: 'CICCLO',
+        deliveryFee: 0,
+        serviceFee: 0,
+        additionalFee: 0,
+        total: 10,
+        companyId,
+        createdAt: now,
+        updatedAt: now,
+      } as CreateOrderDto);
+
+      let row = null as Awaited<ReturnType<typeof prisma.companyDataFreshness.findUnique>>;
+      for (let i = 0; i < 30 && !row; i++) {
+        row = await prisma.companyDataFreshness.findUnique({ where: { companyId } });
+        if (!row) await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      expect(row?.lastPartnerId).toBe(ciccloReal.id);
+
+      const res = await request(app.getHttpServer())
+        .get(`/dashboard/data-freshness/${companyId}`)
+        .set('Authorization', `Bearer ${authToken}`);
+      expect(res.body.lastSourceName).toBe('Cicclo');
     });
 
     it('GET sem token devolve 401', async () => {

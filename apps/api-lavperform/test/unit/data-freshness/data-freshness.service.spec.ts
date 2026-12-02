@@ -4,7 +4,7 @@ describe('DataFreshnessService', () => {
   let prisma: {
     $executeRaw: jest.Mock;
     companyDataFreshness: { findUnique: jest.Mock };
-    digitalMenuIntegration: { findMany: jest.Mock };
+    digitalMenuIntegration: { findMany: jest.Mock; findFirst: jest.Mock };
     publicApiKey: { count: jest.Mock };
   };
   let service: DataFreshnessService;
@@ -13,7 +13,10 @@ describe('DataFreshnessService', () => {
     prisma = {
       $executeRaw: jest.fn(),
       companyDataFreshness: { findUnique: jest.fn().mockResolvedValue(null) },
-      digitalMenuIntegration: { findMany: jest.fn().mockResolvedValue([]) },
+      digitalMenuIntegration: {
+        findMany: jest.fn().mockResolvedValue([]),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
       publicApiKey: { count: jest.fn().mockResolvedValue(0) },
     };
     service = new DataFreshnessService(prisma as any);
@@ -108,6 +111,43 @@ describe('DataFreshnessService', () => {
           OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
         },
       });
+    });
+  });
+
+  describe('resolvePartnerIdForChannel', () => {
+    it('sem canal devolve null sem consultar', async () => {
+      expect(await service.resolvePartnerIdForChannel('co1', null)).toBeNull();
+      expect(prisma.digitalMenuIntegration.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('procura a integração da empresa cujo parceiro tem o slug do canal', async () => {
+      prisma.digitalMenuIntegration.findFirst.mockResolvedValue({ partnerId: 'p-consumer' });
+      expect(await service.resolvePartnerIdForChannel('co1', 'consumer')).toBe('p-consumer');
+      expect(prisma.digitalMenuIntegration.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { companyId: 'co1', partner: { partnerSlug: { in: ['CONSUMER'] } } },
+        }),
+      );
+    });
+
+    it('canal AGIDEZ aceita parceiro AGIDEZ ou HYBEX', async () => {
+      await service.resolvePartnerIdForChannel('co1', 'AGIDEZ');
+      expect(prisma.digitalMenuIntegration.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { companyId: 'co1', partner: { partnerSlug: { in: ['AGIDEZ', 'HYBEX'] } } },
+        }),
+      );
+    });
+
+    it('sem integração do canal devolve null', async () => {
+      expect(await service.resolvePartnerIdForChannel('co1', 'pdv')).toBeNull();
+    });
+
+    it('guarda o parceiro achado e não consulta de novo', async () => {
+      prisma.digitalMenuIntegration.findFirst.mockResolvedValue({ partnerId: 'p-cicclo' });
+      await service.resolvePartnerIdForChannel('co1', 'CICCLO');
+      expect(await service.resolvePartnerIdForChannel('co1', 'CICCLO')).toBe('p-cicclo');
+      expect(prisma.digitalMenuIntegration.findFirst).toHaveBeenCalledTimes(1);
     });
   });
 });

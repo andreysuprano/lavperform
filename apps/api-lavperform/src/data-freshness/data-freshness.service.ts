@@ -7,6 +7,14 @@ import { PrismaService } from '../prisma/prisma.service';
  */
 export const OPEN_API_SOURCE_NAME = 'API aberta';
 
+/**
+ * Canal de venda cujo parceiro tem slug diferente do próprio canal.
+ * Nos demais o canal gravado pela integração é o slug do parceiro (CICCLO, SWL, ...).
+ */
+const CHANNEL_PARTNER_SLUGS: Record<string, string[]> = {
+  AGIDEZ: ['AGIDEZ', 'HYBEX'],
+};
+
 export interface DataFreshnessResponse {
   /** ISO. Nulo enquanto nenhuma informação chegou. */
   lastReceivedAt: string | null;
@@ -17,6 +25,8 @@ export interface DataFreshnessResponse {
 @Injectable()
 export class DataFreshnessService {
   private readonly logger = new Logger(DataFreshnessService.name);
+  /** companyId:canal → partnerId. O parceiro de uma integração não muda. */
+  private readonly channelPartnerCache = new Map<string, string>();
 
   constructor(private readonly prisma: PrismaService) {}
 
@@ -39,6 +49,34 @@ export class DataFreshnessService {
         `Falha ao registrar chegada de dados da empresa ${companyId}: ${(error as Error)?.message}`,
       );
     }
+  }
+
+  /**
+   * Parceiro da integração da empresa que corresponde ao canal da venda.
+   * `null` quando o canal não é de nenhuma integração da empresa (ex.: API aberta).
+   */
+  async resolvePartnerIdForChannel(
+    companyId: string,
+    salesChannel: string | null,
+  ): Promise<string | null> {
+    const channel = salesChannel?.trim().toUpperCase();
+    if (!channel) return null;
+
+    const cacheKey = `${companyId}:${channel}`;
+    const cached = this.channelPartnerCache.get(cacheKey);
+    if (cached) return cached;
+
+    const integration = await this.prisma.digitalMenuIntegration.findFirst({
+      where: {
+        companyId,
+        partner: { partnerSlug: { in: CHANNEL_PARTNER_SLUGS[channel] ?? [channel] } },
+      },
+      orderBy: { active: 'desc' },
+      select: { partnerId: true },
+    });
+    const partnerId = integration?.partnerId ?? null;
+    if (partnerId) this.channelPartnerCache.set(cacheKey, partnerId);
+    return partnerId;
   }
 
   async getForCompany(companyId: string, now: Date = new Date()): Promise<DataFreshnessResponse> {

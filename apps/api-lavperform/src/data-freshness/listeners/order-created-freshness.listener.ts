@@ -10,9 +10,20 @@ export class OrderCreatedFreshnessListener {
   constructor(private readonly dataFreshness: DataFreshnessService) {}
 
   @OnEvent('order.created')
-  async handle(payload: { companyId: string; partnerId?: string | null }): Promise<void> {
+  async handle(payload: {
+    companyId: string;
+    partnerId?: string | null;
+    salesChannel?: string | null;
+  }): Promise<void> {
     try {
-      await this.dataFreshness.markReceived(payload.companyId, payload.partnerId ?? null);
+      // A maioria das integrações não põe partnerId na venda; o canal diz de onde veio.
+      const partnerId =
+        payload.partnerId ??
+        (await this.dataFreshness.resolvePartnerIdForChannel(
+          payload.companyId,
+          payload.salesChannel ?? null,
+        ));
+      await this.dataFreshness.markReceived(payload.companyId, partnerId);
     } catch (error) {
       this.logger.error(
         `Erro ao registrar chegada de dados da empresa ${payload.companyId}:`,
