@@ -483,6 +483,67 @@ describe('SwlSalesService', () => {
       expect(dataFreshness.markReceived).toHaveBeenCalledWith('company-1', SWL_PARTNER_ID);
     });
 
+    it('incremental: cliente no marco (sobreposição de 5 min) não marca a chegada', async () => {
+      const { service, swl, prisma, customers, dataFreshness } = harness();
+      const watermark = new Date('2026-11-25T14:00:00.000Z');
+      prisma.swlSyncState.findUnique.mockResolvedValue({
+        customersWatermark: watermark,
+        deletionsWatermark: watermark,
+        attendancesWatermark: watermark,
+      });
+      swl.listClientes.mockResolvedValue({
+        data: [{ id: 7, nome: 'Maria', celular: { original: '(11) 99999-0000', e164: '+5511999990000' }, atualizadoEm: '2026-11-25T11:00:00-03:00' }],
+        pagination: { nextCursor: null },
+      });
+      customers.resolveForSale.mockResolvedValue({ id: 'customer-1' });
+
+      await service.syncCompany('company-1', 'incremental');
+
+      expect(dataFreshness.markReceived).not.toHaveBeenCalled();
+    });
+
+    it('incremental: cliente alterado depois do marco marca a chegada', async () => {
+      const { service, swl, prisma, customers, dataFreshness } = harness();
+      const watermark = new Date('2026-11-25T14:00:00.000Z');
+      prisma.swlSyncState.findUnique.mockResolvedValue({
+        customersWatermark: watermark,
+        deletionsWatermark: watermark,
+        attendancesWatermark: watermark,
+      });
+      swl.listClientes.mockResolvedValue({
+        data: [{ id: 7, nome: 'Maria', celular: { original: '(11) 99999-0000', e164: '+5511999990000' }, atualizadoEm: '2026-11-25T11:10:00-03:00' }],
+        pagination: { nextCursor: null },
+      });
+      customers.resolveForSale.mockResolvedValue({ id: 'customer-1' });
+
+      await service.syncCompany('company-1', 'incremental');
+
+      expect(dataFreshness.markReceived).toHaveBeenCalledTimes(1);
+      expect(dataFreshness.markReceived).toHaveBeenCalledWith('company-1', SWL_PARTNER_ID);
+    });
+
+    it('reimportação com clientes já vistos não marca a chegada', async () => {
+      const { service, swl, prisma, customers, dataFreshness } = harness();
+      const watermark = new Date('2026-11-25T14:00:00.000Z');
+      prisma.swlSyncState.findUnique.mockResolvedValue({
+        customersWatermark: watermark,
+        deletionsWatermark: watermark,
+        attendancesWatermark: watermark,
+      });
+      swl.listClientes.mockResolvedValue({
+        data: [{ id: 7, nome: 'Maria', celular: { original: '(11) 99999-0000', e164: '+5511999990000' }, atualizadoEm: '2026-11-20T09:00:00-03:00' }],
+        pagination: { nextCursor: null },
+      });
+      customers.resolveForSale.mockResolvedValue({ id: 'customer-1' });
+
+      await service.syncCompany('company-1', 'historical', {
+        startDate: '2026-11-01',
+        endDate: '2026-11-09',
+      });
+
+      expect(dataFreshness.markReceived).not.toHaveBeenCalled();
+    });
+
     it('não marca quando a lista de clientes vem vazia', async () => {
       const { service, dataFreshness } = harness();
 

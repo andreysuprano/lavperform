@@ -316,12 +316,19 @@ export class SwlSalesService {
       ),
     );
     let customerSaved = false;
+    const savedUpdates: string[] = [];
     for (const cliente of clientes) {
       if (await this.processCustomer(companyId, cliente)) {
         customerSaved = true;
+        if (cliente.atualizadoEm) savedUpdates.push(cliente.atualizadoEm);
       }
     }
-    if (customerSaved) {
+    // A consulta recua 5 minutos do marco: só conta cliente alterado depois dele.
+    const previousCustomers = state?.customersWatermark ?? null;
+    const newCustomerData = previousCustomers
+      ? nextSwlWatermark(previousCustomers, savedUpdates) !== previousCustomers
+      : customerSaved;
+    if (newCustomerData) {
       await this.dataFreshness.markReceived(companyId, partnerId);
     }
     await this.advanceWatermark(
