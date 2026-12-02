@@ -4,9 +4,10 @@ import { DashboardController } from './dashboard.controller';
 import { CustomersModule } from '../customers/customers.module';
 import { PrismaDashboardRepository } from './infrastructure/persistence/prisma-dashboard.repository';
 import { MessageCostModule } from '../message-engine/pricing/message-cost.module';
+import { DataFreshnessModule } from '../data-freshness/data-freshness.module';
 
 @Module({
-  imports: [CustomersModule, MessageCostModule],
+  imports: [CustomersModule, MessageCostModule, DataFreshnessModule],
   controllers: [DashboardController],
   providers: [
     DashboardService,

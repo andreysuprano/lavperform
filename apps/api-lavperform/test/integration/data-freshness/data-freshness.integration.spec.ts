@@ -1,9 +1,12 @@
+import { INestApplication } from '@nestjs/common';
+import * as request from 'supertest';
 import { Partner, PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool } from 'pg';
 import { DataFreshnessService } from '../../../src/data-freshness/data-freshness.service';
 import { DatabaseCleaner } from '../utils/db-cleaner';
 import { AuthHelper } from '../utils/auth-helper';
+import { TestApp } from '../utils/test-app';
 
 describe('DataFreshness (Integration)', () => {
   let prisma: PrismaClient;
@@ -11,6 +14,7 @@ describe('DataFreshness (Integration)', () => {
   let authHelper: AuthHelper;
   let service: DataFreshnessService;
   let companyId: string;
+  let authToken: string;
   let vmLav: Partner;
   let cicclo: Partner;
 
@@ -27,8 +31,9 @@ describe('DataFreshness (Integration)', () => {
   });
 
   beforeEach(async () => {
-    const { company } = await authHelper.createAuthenticatedUser();
+    const { company, token } = await authHelper.createAuthenticatedUser();
     companyId = company.id;
+    authToken = token;
     vmLav = await prisma.partner.create({ data: { name: 'VM Lav', partnerSlug: 'VMLAV_TEST' } });
     cicclo = await prisma.partner.create({ data: { name: 'Cicclo', partnerSlug: 'CICCLO_TEST' } });
   });
@@ -68,6 +73,51 @@ describe('DataFreshness (Integration)', () => {
       await Promise.all(Array.from({ length: 20 }, () => service.markReceived(companyId, vmLav.id)));
       expect(await prisma.companyDataFreshness.count({ where: { companyId } })).toBe(1);
       expect(warn).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('GET /dashboard/data-freshness/:companyId', () => {
+    let testApp: TestApp;
+    let app: INestApplication;
+
+    beforeAll(async () => {
+      testApp = new TestApp();
+      app = await testApp.setup();
+    });
+
+    afterAll(async () => {
+      await testApp.teardown();
+    });
+
+    it('GET sem nada conectado devolve tudo vazio', async () => {
+      const res = await request(app.getHttpServer())
+        .get(`/dashboard/data-freshness/${companyId}`)
+        .set('Authorization', `Bearer ${authToken}`);
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ lastReceivedAt: null, lastSourceName: null, connectedSources: [] });
+    });
+
+    it('GET com integração ativa e sem chegada lista a conectada', async () => {
+      await prisma.digitalMenuIntegration.create({ data: { companyId, partnerId: vmLav.id, active: true } });
+      const res = await request(app.getHttpServer())
+        .get(`/dashboard/data-freshness/${companyId}`)
+        .set('Authorization', `Bearer ${authToken}`);
+      expect(res.body).toEqual({ lastReceivedAt: null, lastSourceName: null, connectedSources: ['VM Lav'] });
+    });
+
+    it('GET depois de uma chegada devolve hora e origem', async () => {
+      await prisma.digitalMenuIntegration.create({ data: { companyId, partnerId: vmLav.id, active: true } });
+      await service.markReceived(companyId, vmLav.id);
+      const res = await request(app.getHttpServer())
+        .get(`/dashboard/data-freshness/${companyId}`)
+        .set('Authorization', `Bearer ${authToken}`);
+      expect(res.body.lastSourceName).toBe('VM Lav');
+      expect(Number.isNaN(Date.parse(res.body.lastReceivedAt))).toBe(false);
+    });
+
+    it('GET sem token devolve 401', async () => {
+      const res = await request(app.getHttpServer()).get(`/dashboard/data-freshness/${companyId}`);
+      expect(res.status).toBe(401);
     });
   });
 });
