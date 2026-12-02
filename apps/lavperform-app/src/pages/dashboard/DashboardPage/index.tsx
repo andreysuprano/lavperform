@@ -4,6 +4,7 @@ import { RiDashboardLine } from 'react-icons/ri'
 import {
   AppContentLayout,
   CustomerSummaryWidget,
+  DashboardDataFreshness,
   DashboardHeroBanner,
   DashboardOpsMetrics,
   DashboardQuickLinks,
@@ -21,19 +22,27 @@ export function Home() {
         <DashboardHeroBanner />
 
         <Stack gap={3}>
-          <Stack gap={0.5}>
-            <Heading
-              fontWeight="semibold"
-              size="md"
-            >
-              Resumo do dia
-            </Heading>
-            <Text
-              color="fg.muted"
-              fontSize="sm"
-            >
-              Números que importam agora na operação.
-            </Text>
+          <Stack
+            align={{ base: 'flex-start', md: 'center' }}
+            direction={{ base: 'column', md: 'row' }}
+            gap={2}
+            justify="space-between"
+          >
+            <Stack gap={0.5}>
+              <Heading
+                fontWeight="semibold"
+                size="md"
+              >
+                Resumo do dia
+              </Heading>
+              <Text
+                color="fg.muted"
+                fontSize="sm"
+              >
+                Números que importam agora na operação.
+              </Text>
+            </Stack>
+            <DashboardDataFreshness />
           </Stack>
           <DashboardOpsMetrics />
           <Stack gap={2}>
