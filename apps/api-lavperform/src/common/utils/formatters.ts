@@ -61,6 +61,15 @@ export const safeFormatPhoneNumber = (phone?: string | null): string | null => {
 }; 
 
 
+function redactAuthorization(headers: unknown): unknown {
+  if (!headers || typeof headers !== 'object') return headers;
+  const copy = { ...(headers as Record<string, unknown>) };
+  for (const key of Object.keys(copy)) {
+    if (key.toLowerCase() === 'authorization') copy[key] = '[redacted]';
+  }
+  return copy;
+}
+
 export function formatError(error: any): string {
   const errorDetails = {
     message: error.message,
@@ -71,7 +80,7 @@ export function formatError(error: any): string {
     config: {
       url: error.config?.url,
       method: error.config?.method,
-      headers: error.config?.headers
+      headers: redactAuthorization(error.config?.headers),
     }
   };
   return JSON.stringify(errorDetails, null, 2);

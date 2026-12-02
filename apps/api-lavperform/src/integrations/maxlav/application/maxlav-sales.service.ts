@@ -31,12 +31,13 @@ import { IntegrationSessionService } from '../../session-refresh/integration-ses
 
 const PARTNER_SLUG = 'MAXLAV';
 
-function isMaxlavUnauthorized(error: unknown): boolean {
+function isMaxlavSessionRejected(error: unknown): boolean {
   if (typeof error === 'object' && error !== null && 'status' in error) {
-    if ((error as { status?: unknown }).status === 401) return true;
+    const status = (error as { status?: unknown }).status;
+    if (status === 401 || status === 403) return true;
   }
   const message = error instanceof Error ? error.message : String(error);
-  return message.includes('401');
+  return message.includes('401') || message.includes('403');
 }
 
 @Injectable()
@@ -164,7 +165,10 @@ export class MaxlavSalesService {
     try {
       return await this.maxlavService.getDailySales(token, date);
     } catch (error) {
-      if (!isMaxlavUnauthorized(error) || !this.sessions) throw error;
+      if (!isMaxlavSessionRejected(error) || !this.sessions) throw error;
+      this.logger.warn(
+        'A Linvo recusou o acesso. Renovando o token a partir do servidor antes de tentar de novo.',
+      );
       const refreshed = await this.tokenFor(integration, { force: true });
       if (!refreshed || refreshed === token) throw error;
       return this.maxlavService.getDailySales(refreshed, date);

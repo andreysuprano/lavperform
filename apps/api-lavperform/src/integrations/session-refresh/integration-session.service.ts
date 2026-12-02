@@ -173,8 +173,11 @@ export class IntegrationSessionService {
       }
     }
 
+    const issuedOnAnotherNetwork =
+      slug === 'MAXLAV' && refreshToken.length > 0 && row.lastRefreshedAt == null;
     const needsRefresh =
       options?.force === true ||
+      issuedOnAnotherNetwork ||
       row.status === IntegrationSessionStatus.NEEDS_REAUTH ||
       row.expiresAt.getTime() <= now.getTime() ||
       row.refreshAfter.getTime() <= now.getTime();

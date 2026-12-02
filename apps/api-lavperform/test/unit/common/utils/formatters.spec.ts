@@ -41,6 +41,18 @@ describe('formatPhoneNumber', () => {
         response: { err: true },
       }),
     );
+    const withToken = JSON.parse(
+      formatError({
+        message: 'denied',
+        config: {
+          url: '/v1/orders',
+          method: 'get',
+          headers: { Authorization: 'Bearer segredo', Accept: 'application/json' },
+        },
+      }),
+    );
+    expect(withToken.config.headers.Authorization).toBe('[redacted]');
+    expect(withToken.config.headers.Accept).toBe('application/json');
   });
 
   it('throws for invalid numbers', () => {

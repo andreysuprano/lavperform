@@ -283,6 +283,52 @@ describe('IntegrationSessionService', () => {
     expect(engine.refresh).not.toHaveBeenCalled();
   });
 
+  it('renova a MaxLav ainda válida quando o token foi emitido em outra rede', async () => {
+    const { prisma, engine, service } = harness();
+    const nextExpiry = new Date(NOW.getTime() + 2 * 60 * 60 * 1000);
+    prisma.integrationSession.findUnique
+      .mockResolvedValueOnce({
+        id: 'session-1',
+        integrationId: 'integration-1',
+        companyId: 'company-1',
+        partnerSlug: 'MAXLAV',
+        status: IntegrationSessionStatus.ACTIVE,
+        accessTokenEnc: cipher.encrypt('token-do-navegador'),
+        expiresAt: new Date(NOW.getTime() + 60 * 60 * 1000),
+        refreshAfter: new Date(NOW.getTime() + 45 * 60 * 1000),
+        lastRefreshedAt: null,
+      })
+      .mockResolvedValueOnce({
+        id: 'session-1',
+        status: IntegrationSessionStatus.ACTIVE,
+        accessTokenEnc: cipher.encrypt('token-do-servidor'),
+        lastRefreshedAt: NOW,
+      });
+    prisma.integrationSession.update.mockResolvedValue({});
+    prisma.integrationSession.updateMany.mockResolvedValue({ count: 1 });
+    engine.refresh.mockResolvedValue({
+      accessToken: 'token-do-servidor',
+      expiresAt: nextExpiry,
+    });
+
+    await expect(
+      service.ensureFreshAccess(
+        {
+          id: 'integration-1',
+          companyId: 'company-1',
+          apiKey: 'token-do-navegador',
+          apiSecret: 'refresh-opaco',
+        },
+        'MAXLAV',
+        NOW,
+      ),
+    ).resolves.toBe('token-do-servidor');
+
+    expect(engine.refresh).toHaveBeenCalledWith(
+      expect.objectContaining({ refreshToken: 'refresh-opaco' }),
+    );
+  });
+
   it('recupera a Linvo que pedia novo cadastro quando o token de renovação existe', async () => {
     const { prisma, engine, service } = harness();
     const nextExpiry = new Date(NOW.getTime() + 2 * 60 * 60 * 1000);
