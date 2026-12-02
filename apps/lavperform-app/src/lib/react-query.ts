@@ -27,6 +27,8 @@ export const queryKeys = {
       ['dashboard', 'customers-insights', companyId] as const,
     campaigns: (companyId: string, interval: string) =>
       ['dashboard', 'campaigns', companyId, interval] as const,
+    dataFreshness: (companyId: string) =>
+      ['dashboard', 'data-freshness', companyId] as const,
   },
 
   orders: {
