@@ -54,6 +54,8 @@ function atendimento(overrides: Partial<SwlAtendimento> = {}): SwlAtendimento {
   };
 }
 
+const SWL_PARTNER_ID = 'partner-swl';
+
 function harness() {
   const swl = {
     getLavanderia: jest.fn().mockResolvedValue({
@@ -93,9 +95,12 @@ function harness() {
     $transaction: jest.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)),
   };
   const repository = {
-    findByCompanyAndPartner: jest.fn().mockResolvedValue({ apiKey: TOKEN }),
+    findByCompanyAndPartner: jest
+      .fn()
+      .mockResolvedValue({ apiKey: TOKEN, partnerId: SWL_PARTNER_ID }),
   };
   const customers = { resolveForSale: jest.fn() };
+  const dataFreshness = { markReceived: jest.fn().mockResolvedValue(undefined) };
   const orders = { create: jest.fn(), findByExternalOrderId: jest.fn() };
   const importQueue = { add: jest.fn(), getJob: jest.fn() };
   const saleQueue = { add: jest.fn() };
@@ -113,6 +118,7 @@ function harness() {
     orders as any,
     importQueue as any,
     saleQueue as any,
+    dataFreshness as any,
     redis as any,
   );
   return {
@@ -125,9 +131,11 @@ function harness() {
     orders,
     importQueue,
     saleQueue,
+    dataFreshness,
     redis,
   };
 }
+
 
 describe('SwlSalesService', () => {
   beforeEach(() => {
@@ -453,6 +461,53 @@ describe('SwlSalesService', () => {
       });
 
       expect(prisma.swlCustomerLink.upsert).not.toHaveBeenCalled();
+    });
+
+    it('marca a chegada uma vez quando a lista traz cliente gravado', async () => {
+      const { service, swl, customers, dataFreshness } = harness();
+      swl.listClientes.mockResolvedValue({
+        data: [
+          { id: 7, nome: 'Maria', celular: { original: '(11) 99999-0000', e164: '+5511999990000' }, atualizadoEm: '2026-11-25T09:00:00-03:00' },
+          { id: 9, nome: 'João', celular: { original: '(11) 98888-0000', e164: '+5511988880000' }, atualizadoEm: '2026-11-25T10:00:00-03:00' },
+        ],
+        pagination: { nextCursor: null },
+      });
+      customers.resolveForSale.mockResolvedValue({ id: 'customer-1' });
+
+      await service.syncCompany('company-1', 'historical', {
+        startDate: '2026-11-01',
+        endDate: '2026-11-09',
+      });
+
+      expect(dataFreshness.markReceived).toHaveBeenCalledTimes(1);
+      expect(dataFreshness.markReceived).toHaveBeenCalledWith('company-1', SWL_PARTNER_ID);
+    });
+
+    it('não marca quando a lista de clientes vem vazia', async () => {
+      const { service, dataFreshness } = harness();
+
+      await service.syncCompany('company-1', 'historical', {
+        startDate: '2026-11-01',
+        endDate: '2026-11-09',
+      });
+
+      expect(dataFreshness.markReceived).not.toHaveBeenCalled();
+    });
+
+    it('não marca quando nenhum cliente da lista foi gravado', async () => {
+      const { service, swl, customers, dataFreshness } = harness();
+      swl.listClientes.mockResolvedValue({
+        data: [{ id: 8, nome: 'Sem contato' }],
+        pagination: { nextCursor: null },
+      });
+      customers.resolveForSale.mockResolvedValue(null);
+
+      await service.syncCompany('company-1', 'historical', {
+        startDate: '2026-11-01',
+        endDate: '2026-11-09',
+      });
+
+      expect(dataFreshness.markReceived).not.toHaveBeenCalled();
     });
 
     it('401 grava o hash do token, relança e não tenta de novo', async () => {
