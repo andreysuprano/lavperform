@@ -56,7 +56,7 @@ const agentSchema = z.object({
   // Model
   modelName: z.string().optional(),
   temperature: z.number().min(0).max(2).optional(),
-  maxTokens: z.number().min(1).max(16384).optional(),
+  maxTokens: z.number().min(1).max(943718).optional(),
   topP: z.number().min(0).max(1).optional(),
   frequencyPenalty: z.number().min(-2).max(2).optional(),
   presencePenalty: z.number().min(-2).max(2).optional(),
@@ -124,7 +124,7 @@ export function CreateAgentScreen({ companyId }: { companyId?: string }) {
     resolver: zodResolver(agentSchema),
     defaultValues: {
       temperature: 0.3,
-      maxTokens: 16384,
+      maxTokens: 943718,
       topP: 1,
       frequencyPenalty: 0,
       presencePenalty: 0,
@@ -451,7 +451,7 @@ export function CreateAgentScreen({ companyId }: { companyId?: string }) {
                           <Input
                             type="number"
                             min={1}
-                            max={16384}
+                            max={943718}
                             {...field}
                             onChange={(e) => field.onChange(Number(e.target.value))}
                           />

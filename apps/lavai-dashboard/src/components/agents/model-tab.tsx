@@ -32,7 +32,7 @@ import { cn } from '@/lib/utils';
 const modelSchema = z.object({
   modelName: z.string().min(1, 'Selecione um modelo'),
   temperature: z.number().min(0).max(2),
-  maxTokens: z.number().min(1).max(16384),
+  maxTokens: z.number().min(1).max(943718),
   topP: z.number().min(0).max(1),
   frequencyPenalty: z.number().min(-2).max(2),
   presencePenalty: z.number().min(-2).max(2),
@@ -130,7 +130,7 @@ function ModelPicker({ value, onChange, models, isLoading, isError }: ModelPicke
         </div>
         <Input
           className="font-mono text-xs"
-          placeholder="openai/gpt-4o"
+          placeholder="z-ai/glm-5.3-flash"
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />
@@ -375,7 +375,7 @@ export function ModelTab({ agentId, modelConfig, scope = 'company' }: ModelTabPr
     defaultValues: {
       modelName: modelConfig?.modelName || '',
       temperature: modelConfig?.temperature ?? 0.3,
-      maxTokens: modelConfig?.maxTokens ?? 16384,
+      maxTokens: modelConfig?.maxTokens ?? 943718,
       topP: modelConfig?.topP ?? 1,
       frequencyPenalty: modelConfig?.frequencyPenalty ?? 0,
       presencePenalty: modelConfig?.presencePenalty ?? 0,
@@ -582,12 +582,12 @@ export function ModelTab({ agentId, modelConfig, scope = 'company' }: ModelTabPr
                       <Input
                         type="number"
                         min={1}
-                        max={16384}
+                        max={943718}
                         {...field}
                         onChange={(e) => field.onChange(Number(e.target.value))}
                       />
                     </FormControl>
-                    <FormDescription className="text-xs">1 – 16.384</FormDescription>
+                    <FormDescription className="text-xs">1 – 943.718</FormDescription>
                   </FormItem>
                 )}
               />

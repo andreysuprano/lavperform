@@ -1,13 +1,12 @@
 import { BadGatewayException, BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { LLM_PROVIDER_PORT } from '../agent-runner/ports/llm-provider.port';
+import { AGENT_MODEL } from '../agent/agent-model-defaults';
 import type { LlmProviderPort } from '../agent-runner/ports/llm-provider.port';
 import { documentKeepsFacts } from './fact-fidelity';
 import { parseGeneratedDocument } from './parse-model-json';
 import { factsFromSheet, isSheetComplete } from './sheet-answers';
 import { scriptFor, type ServiceModel } from './sheet-script';
 import type { PromptDocument } from './prompt-studio.types';
-
-const DEFAULT_MODEL = 'openai/gpt-5';
 
 const SYSTEM_MESSAGE = [
   'Responda apenas com JSON válido contendo as chaves:',
@@ -54,7 +53,7 @@ export class GeneratePromptUseCase {
     const facts = factsFromSheet(input.model, input.answers);
 
     const response = await this.llm.complete({
-      model: input.modelName ?? DEFAULT_MODEL,
+      model: input.modelName ?? AGENT_MODEL,
       temperature: 0.2,
       messages: [
         { role: 'system', content: SYSTEM_MESSAGE },

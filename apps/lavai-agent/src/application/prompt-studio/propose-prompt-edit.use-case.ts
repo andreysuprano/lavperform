@@ -1,5 +1,6 @@
 import { BadGatewayException, ConflictException, Inject, Injectable } from '@nestjs/common';
 import { LLM_PROVIDER_PORT } from '../agent-runner/ports/llm-provider.port';
+import { AGENT_MODEL } from '../agent/agent-model-defaults';
 import type { LlmProviderPort } from '../agent-runner/ports/llm-provider.port';
 import { applyContextEdits, type ContextChange } from '../agent-configurator/context-edits';
 import type { LlmMessage } from '../agent-runner/ports/llm-provider.port';
@@ -9,7 +10,6 @@ import type { PromptDocument, PromptProposal } from './prompt-studio.types';
 import { factsFromSheet } from './sheet-answers';
 import type { ServiceModel } from './sheet-script';
 
-const DEFAULT_MODEL = 'openai/gpt-5';
 const ATTEMPTS = 2;
 const STALE_MESSAGE = 'O texto mudou. Peça a alteração de novo.';
 
@@ -114,7 +114,7 @@ export class ProposePromptEditUseCase {
   private async requestEdit(input: ProposePromptEditInput, messages: LlmMessage[]) {
     for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
       const response = await this.llm.complete({
-        model: input.modelName ?? DEFAULT_MODEL,
+        model: input.modelName ?? AGENT_MODEL,
         temperature: 0.2,
         messages: [...messages],
       });

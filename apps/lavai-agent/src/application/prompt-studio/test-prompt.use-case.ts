@@ -1,11 +1,10 @@
 import { BadGatewayException, Inject, Injectable } from '@nestjs/common';
 import { LLM_PROVIDER_PORT } from '../agent-runner/ports/llm-provider.port';
+import { AGENT_MODEL } from '../agent/agent-model-defaults';
 import type { LlmProviderPort } from '../agent-runner/ports/llm-provider.port';
 import { PromptBuilderService } from '../agent-runner/services/prompt-builder.service';
 import type { KnowledgeChunkWithScore } from '../knowledge/ports/knowledge-chunk.repository.port';
 import type { PromptDocument } from './prompt-studio.types';
-
-const DEFAULT_MODEL = 'openai/gpt-5';
 
 export interface TestPromptInput {
   document: PromptDocument;
@@ -38,7 +37,7 @@ export class TestPromptUseCase {
     );
 
     const response = await this.llm.complete({
-      model: input.modelName ?? DEFAULT_MODEL,
+      model: input.modelName ?? AGENT_MODEL,
       messages,
     });
 

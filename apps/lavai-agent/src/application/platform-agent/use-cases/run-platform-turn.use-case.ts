@@ -2,6 +2,7 @@ import { BadGatewayException, Inject, Injectable, NotFoundException } from '@nes
 import {
   AGENT_CONTEXT_WINDOW,
   AGENT_MAX_TOKENS,
+  AGENT_MODEL,
   AGENT_TEMPERATURE,
 } from '../../agent/agent-model-defaults';
 import { AGENT_REPOSITORY, AgentKind } from '../../agent/ports/agent.repository.port';
@@ -86,7 +87,7 @@ export class RunPlatformTurnUseCase {
       );
       const started = Date.now();
       const response = await this.llm.complete({
-        model: agent.modelConfig?.modelName ?? 'openai/gpt-4o',
+        model: agent.modelConfig?.modelName ?? AGENT_MODEL,
         messages,
         temperature: Math.min(
           agent.modelConfig?.temperature ?? AGENT_TEMPERATURE,
@@ -100,7 +101,7 @@ export class RunPlatformTurnUseCase {
       const reply = response.content?.trim() ?? '';
       await this.tracker.addStep(runId, {
         stepType: 'LLM_CALL',
-        toolName: agent.modelConfig?.modelName ?? 'openai/gpt-4o',
+        toolName: agent.modelConfig?.modelName ?? AGENT_MODEL,
         input: { messageCount: messages.length },
         output: { finishReason: response.finishReason, contentLength: reply.length },
         durationMs: Date.now() - started,

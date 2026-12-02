@@ -80,7 +80,7 @@ export function NewAgentModelPicker({ value, onChange }: NewAgentModelPickerProp
         </div>
         <Input
           className="font-mono text-xs"
-          placeholder="openai/gpt-4o"
+          placeholder="z-ai/glm-5.3-flash"
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />

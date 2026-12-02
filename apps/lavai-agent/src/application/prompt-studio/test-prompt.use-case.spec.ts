@@ -31,7 +31,7 @@ describe('TestPromptUseCase', () => {
       ],
       'Qual o horário?',
     );
-    expect(jest.mocked(llm.complete).mock.calls[0][0].model).toBe('openai/gpt-5');
+    expect(jest.mocked(llm.complete).mock.calls[0][0].model).toBe('z-ai/glm-5.3-flash');
   });
 
   it('falha quando o modelo não devolve texto', async () => {

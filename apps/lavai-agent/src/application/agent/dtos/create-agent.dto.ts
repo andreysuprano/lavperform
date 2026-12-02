@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
+import { AGENT_MAX_TOKENS } from '../agent-model-defaults';
 import {
   IsBoolean,
   IsEnum,
@@ -93,9 +94,9 @@ export class AgentPersonaDto {
 
 export class AgentModelConfigDto {
   @ApiPropertyOptional({
-    example: 'openai/gpt-4o',
+    example: 'z-ai/glm-5.3-flash',
     description:
-      'Slug do modelo no OpenRouter (ex: openai/gpt-4o, anthropic/claude-3-5-sonnet, google/gemini-2.0-flash-001). ' +
+      'Slug do modelo no OpenRouter (ex: z-ai/glm-5.3-flash, openai/gpt-4o, google/gemini-2.5-flash). Padrão: z-ai/glm-5.3-flash. ' +
       'Use GET /llm/models para listar os modelos disponíveis.',
   })
   @IsString()
@@ -109,10 +110,13 @@ export class AgentModelConfigDto {
   @IsOptional()
   temperature?: number;
 
-  @ApiPropertyOptional({ example: 16384, description: 'Máximo de tokens na resposta. Padrão e teto: 16384' })
+  @ApiPropertyOptional({
+    example: AGENT_MAX_TOKENS,
+    description: `Máximo de tokens na resposta. Padrão e teto: ${AGENT_MAX_TOKENS} (máximo do GLM 5.3 Flash)`,
+  })
   @IsInt()
   @Min(1)
-  @Max(16384)
+  @Max(AGENT_MAX_TOKENS)
   @IsOptional()
   maxTokens?: number;
 

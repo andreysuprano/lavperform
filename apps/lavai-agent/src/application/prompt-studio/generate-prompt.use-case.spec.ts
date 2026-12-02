@@ -76,7 +76,7 @@ describe('GeneratePromptUseCase', () => {
     expect(llm.complete).toHaveBeenCalledTimes(1);
 
     const call = llm.complete.mock.calls[0][0];
-    expect(call.model).toBe('openai/gpt-5');
+    expect(call.model).toBe('z-ai/glm-5.3-flash');
     expect(call.temperature).toBe(0.2);
     expect(call.messages[0].role).toBe('system');
     expect(call.messages[0].content).toMatch(/SELF_SERVICE|CONVENTIONAL/);
