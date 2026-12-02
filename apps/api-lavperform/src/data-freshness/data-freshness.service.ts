@@ -37,12 +37,16 @@ export class DataFreshnessService {
    */
   async markReceived(companyId: string, partnerId: string | null): Promise<void> {
     try {
+      // As colunas são TIMESTAMP sem fuso e o Prisma as lê como UTC: a hora
+      // gravada não pode depender do fuso da sessão do banco.
       await this.prisma.$executeRaw`
         INSERT INTO "company_data_freshness" ("companyId", "lastReceivedAt", "lastPartnerId", "updatedAt")
-        VALUES (${companyId}, now(), ${partnerId}, now())
+        VALUES (${companyId}, now() AT TIME ZONE 'UTC', ${partnerId}, now() AT TIME ZONE 'UTC')
         ON CONFLICT ("companyId") DO UPDATE
-        SET "lastReceivedAt" = now(), "lastPartnerId" = EXCLUDED."lastPartnerId", "updatedAt" = now()
-        WHERE "company_data_freshness"."lastReceivedAt" < now() - interval '1 minute'
+        SET "lastReceivedAt" = now() AT TIME ZONE 'UTC',
+            "lastPartnerId" = EXCLUDED."lastPartnerId",
+            "updatedAt" = now() AT TIME ZONE 'UTC'
+        WHERE "company_data_freshness"."lastReceivedAt" < (now() AT TIME ZONE 'UTC') - interval '1 minute'
       `;
     } catch (error) {
       this.logger.warn(

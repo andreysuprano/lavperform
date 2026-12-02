@@ -62,12 +62,27 @@ describe('DataFreshness (Integration)', () => {
 
     it('regrava hora e origem depois de 1 minuto', async () => {
       await service.markReceived(companyId, vmLav.id);
-      await prisma.$executeRaw`UPDATE "company_data_freshness" SET "lastReceivedAt" = now() - interval '2 minutes' WHERE "companyId" = ${companyId}`;
+      await prisma.$executeRaw`UPDATE "company_data_freshness" SET "lastReceivedAt" = (now() AT TIME ZONE 'UTC') - interval '2 minutes' WHERE "companyId" = ${companyId}`;
       const before = await prisma.companyDataFreshness.findUnique({ where: { companyId } });
       await service.markReceived(companyId, null);
       const after = await prisma.companyDataFreshness.findUnique({ where: { companyId } });
       expect(after!.lastReceivedAt.getTime()).toBeGreaterThan(before!.lastReceivedAt.getTime());
       expect(after?.lastPartnerId).toBeNull();
+    });
+
+    it('grava a hora real mesmo com a sessão do banco fora de UTC', async () => {
+      const spPool = new Pool({
+        connectionString: process.env.DATABASE_URL,
+        options: '-c timezone=America/Sao_Paulo',
+      });
+      const spPrisma = new PrismaClient({ adapter: new PrismaPg(spPool) });
+      try {
+        await new DataFreshnessService(spPrisma as any).markReceived(companyId, vmLav.id);
+      } finally {
+        await spPrisma.$disconnect();
+      }
+      const row = await prisma.companyDataFreshness.findUnique({ where: { companyId } });
+      expect(Math.abs(row!.lastReceivedAt.getTime() - Date.now())).toBeLessThan(60_000);
     });
 
     it('rajada de 20 chegadas simultâneas deixa uma linha e não lança', async () => {
@@ -114,7 +129,7 @@ describe('DataFreshness (Integration)', () => {
         .get(`/dashboard/data-freshness/${companyId}`)
         .set('Authorization', `Bearer ${authToken}`);
       expect(res.body.lastSourceName).toBe('VM Lav');
-      expect(Number.isNaN(Date.parse(res.body.lastReceivedAt))).toBe(false);
+      expect(Math.abs(Date.parse(res.body.lastReceivedAt) - Date.now())).toBeLessThan(60_000);
     });
 
     it('venda de integração sem partnerId é marcada com o parceiro da integração', async () => {
