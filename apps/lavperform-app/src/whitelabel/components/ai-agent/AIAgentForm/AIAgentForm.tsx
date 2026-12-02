@@ -18,6 +18,7 @@ import {
   useUpdateAIAgent,
 } from '@/whitelabel/hooks'
 
+import { AI_AGENT_DEFAULT_MODEL } from '@/whitelabel/constants/aiAgentModelDefaults'
 import type { Props } from './AIAgentForm.types'
 
 function AIAgentFormBase({ mode, agentId, initialData, onClose }: Props) {
@@ -66,7 +67,7 @@ function AIAgentFormBase({ mode, agentId, initialData, onClose }: Props) {
           name: name.trim(),
           description: description.trim() || undefined,
           modelConfig: {
-            modelName: 'openai/gpt-5',
+            modelName: AI_AGENT_DEFAULT_MODEL,
             temperature: 0.3,
             maxTokens: 16384,
           },

@@ -2,7 +2,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsString, IsOptional, IsNumber, IsInt, IsBoolean, Min, Max } from 'class-validator';
 
 export class UpdateModelConfigDto {
-  @ApiPropertyOptional({ description: 'Slug do modelo no OpenRouter (ex: openai/gpt-4o)' })
+  @ApiPropertyOptional({ description: 'Slug do modelo no OpenRouter (ex: z-ai/glm-5.3-flash)' })
   @IsString()
   @IsOptional()
   modelName?: string;

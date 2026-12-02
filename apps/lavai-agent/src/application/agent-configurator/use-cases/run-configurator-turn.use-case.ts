@@ -4,6 +4,7 @@ import { join } from 'path';
 import {
   AGENT_CONTEXT_WINDOW,
   AGENT_MAX_TOKENS,
+  AGENT_MODEL,
   AGENT_TEMPERATURE,
 } from '../../agent/agent-model-defaults';
 import { AGENT_REPOSITORY, AgentKind } from '../../agent/ports/agent.repository.port';
@@ -180,7 +181,7 @@ export class RunConfiguratorTurnUseCase {
       let toolCount = 0;
       let triedToPropose = false;
       const tools = configuratorTools();
-      const model = configurator.modelConfig?.modelName ?? 'openai/gpt-4o';
+      const model = configurator.modelConfig?.modelName ?? AGENT_MODEL;
 
       for (let iteration = 0; iteration < 6; iteration += 1) {
         const started = Date.now();

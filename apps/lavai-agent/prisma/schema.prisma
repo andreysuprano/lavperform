@@ -201,8 +201,8 @@ model AgentModelConfig {
   id               String      @id @default(uuid())
   agentId          String      @unique @map("agent_id")
   provider         LlmProvider @default(OPENAI)
-  /// Slug do modelo no OpenRouter (ex: "openai/gpt-4o", "anthropic/claude-3-5-sonnet").
-  modelName        String      @default("openai/gpt-4o") @map("model_name")
+  /// Slug do modelo no OpenRouter (ex: "z-ai/glm-5.3-flash", "openai/gpt-4o").
+  modelName        String      @default("z-ai/glm-5.3-flash") @map("model_name")
   /// 0.0 = determinístico, 2.0 = mais criativo.
   temperature      Float       @default(0.3)
   /// Limite máximo de tokens na resposta.

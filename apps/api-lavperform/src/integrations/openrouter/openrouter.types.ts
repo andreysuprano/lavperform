@@ -1,4 +1,4 @@
-export const DEFAULT_TEXT_MODEL = 'google/gemini-2.5-flash';
+export const DEFAULT_TEXT_MODEL = 'z-ai/glm-5.3-flash';
 export const DEFAULT_IMAGE_MODEL = 'google/gemini-2.5-flash-image';
 export const OPENROUTER_CHAT_URL =
   'https://openrouter.ai/api/v1/chat/completions';

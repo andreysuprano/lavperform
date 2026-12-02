@@ -2,20 +2,30 @@ import { Injectable, Logger } from '@nestjs/common';
 import OpenAI from 'openai';
 import { toFile } from 'openai';
 import type { MediaProcessorPort } from '../../../application/webhook/ports/media-processor.port';
+import { AGENT_MODEL } from '../../../application/agent/agent-model-defaults';
 
 /**
- * Implementa MediaProcessorPort usando as APIs da OpenAI:
- *  - Whisper (audio.transcriptions) para transcrição de áudio
- *  - GPT-4o Vision (chat.completions) para interpretação de imagens e frames de vídeo
+ * Implementa MediaProcessorPort:
+ *  - Whisper da OpenAI (audio.transcriptions) para transcrição de áudio
+ *  - GLM 5.3 Flash via OpenRouter (chat.completions) para interpretação de imagens e frames de vídeo
  */
 @Injectable()
 export class OpenAiMediaService implements MediaProcessorPort {
   private readonly logger = new Logger(OpenAiMediaService.name);
   private readonly client: OpenAI;
+  private readonly visionClient: OpenAI;
 
   constructor() {
     this.client = new OpenAI({
       apiKey: process.env.OPENAI_API_KEY,
+    });
+    this.visionClient = new OpenAI({
+      baseURL: process.env.OPENROUTER_BASE_URL ?? 'https://openrouter.ai/api/v1',
+      apiKey: process.env.OPENROUTER_API_KEY ?? '',
+      defaultHeaders: {
+        'HTTP-Referer': process.env.OPENROUTER_APP_URL ?? 'https://lavperform.com',
+        'X-Title': process.env.OPENROUTER_APP_NAME ?? 'lavai-agent',
+      },
     });
   }
 
@@ -39,8 +49,8 @@ export class OpenAiMediaService implements MediaProcessorPort {
 
     const imageUrl = `data:${mimeType};base64,${imageBase64}`;
 
-    const response = await this.client.chat.completions.create({
-      model: 'gpt-4o',
+    const response = await this.visionClient.chat.completions.create({
+      model: AGENT_MODEL,
       messages: [
         {
           role: 'user',

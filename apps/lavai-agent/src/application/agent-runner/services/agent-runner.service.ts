@@ -48,6 +48,7 @@ import { MessageBufferService } from '../../webhook/services/message-buffer.serv
 import {
   AGENT_CONTEXT_WINDOW,
   AGENT_MAX_TOKENS,
+  AGENT_MODEL,
   AGENT_TEMPERATURE,
 } from '../../agent/agent-model-defaults';
 
@@ -155,7 +156,7 @@ export class AgentRunnerService implements OnModuleInit {
     agent: AgentWithConfigsData,
   ): Promise<void> {
     const windowSize = agent.memoryConfig?.windowSize ?? AGENT_CONTEXT_WINDOW;
-    const model = agent.modelConfig?.modelName ?? 'openai/gpt-4o';
+    const model = agent.modelConfig?.modelName ?? AGENT_MODEL;
 
     this.logger.log(
       `[Runner] Iniciando execução | agente=${agent.id} | conv=${conversation.id} | model=${model} | sender=${prompt.context.senderPhone}`,
@@ -387,7 +388,7 @@ export class AgentRunnerService implements OnModuleInit {
   }): Promise<void> {
     const { agent, conversation, history, userMessage, sender, runId, progress } = input;
     const modelConfig = agent.modelConfig;
-    const model = modelConfig?.modelName ?? 'openai/gpt-4o';
+    const model = modelConfig?.modelName ?? AGENT_MODEL;
 
     const ragStart = Date.now();
     const ragChunks = await this.fetchRagChunks(userMessage, conversation.companyId);

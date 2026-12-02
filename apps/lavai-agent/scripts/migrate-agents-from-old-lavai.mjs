@@ -210,7 +210,7 @@ async function insertAgent(client, companyId, agent, instanceName) {
       randomUUID(),
       agentId,
       model.provider ?? 'OPENAI',
-      model.modelName ?? 'openai/gpt-4o',
+      model.modelName ?? 'z-ai/glm-5.3-flash',
       0.3,
       16384,
       model.topP ?? 1,

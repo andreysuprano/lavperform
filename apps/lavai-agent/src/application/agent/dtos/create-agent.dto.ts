@@ -93,9 +93,9 @@ export class AgentPersonaDto {
 
 export class AgentModelConfigDto {
   @ApiPropertyOptional({
-    example: 'openai/gpt-4o',
+    example: 'z-ai/glm-5.3-flash',
     description:
-      'Slug do modelo no OpenRouter (ex: openai/gpt-4o, anthropic/claude-3-5-sonnet, google/gemini-2.0-flash-001). ' +
+      'Slug do modelo no OpenRouter (ex: z-ai/glm-5.3-flash, openai/gpt-4o, google/gemini-2.5-flash). Padrão: z-ai/glm-5.3-flash. ' +
       'Use GET /llm/models para listar os modelos disponíveis.',
   })
   @IsString()

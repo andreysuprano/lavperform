@@ -6,7 +6,7 @@ export class UpdateAiModelsDto {
     nullable: true,
     description:
       'Id do modelo de texto na OpenRouter. Null ou vazio volta ao fallback.',
-    example: 'google/gemini-2.5-flash',
+    example: 'z-ai/glm-5.3-flash',
   })
   @IsOptional()
   @ValidateIf((_, value) => value !== null && value !== '')

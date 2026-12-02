@@ -1,5 +1,6 @@
 import { Body, Controller, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
+import { AGENT_MODEL } from '../../../application/agent/agent-model-defaults';
 import { FindAgentByIdUseCase } from '../../../application/agent/use-cases/find-agent-by-id.use-case';
 import { AgentRunnerService } from '../../../application/agent-runner/services/agent-runner.service';
 import { GeneratePromptUseCase } from '../../../application/prompt-studio/generate-prompt.use-case';
@@ -11,8 +12,6 @@ import {
   ProposePromptStudioDto,
   TestPromptStudioDto,
 } from '../../../application/prompt-studio/dtos/prompt-studio.dto';
-
-const DEFAULT_MODEL = 'openai/gpt-5';
 
 @ApiTags('prompt-studio')
 @Controller()
@@ -44,7 +43,7 @@ export class PromptStudioController {
     @Body() body: GeneratePromptStudioDto,
   ) {
     const agent = await this.findAgentById.execute(agentId);
-    const modelName = body.modelName ?? agent.modelConfig?.modelName ?? DEFAULT_MODEL;
+    const modelName = body.modelName ?? agent.modelConfig?.modelName ?? AGENT_MODEL;
     return this.generatePrompt.execute({
       model: body.model,
       answers: body.answers,
@@ -72,7 +71,7 @@ export class PromptStudioController {
   ) {
     const agent = await this.findAgentById.execute(agentId);
     const ragChunks = await this.agentRunner.fetchRagChunks(body.question, agent.companyId);
-    const modelName = body.modelName ?? agent.modelConfig?.modelName ?? DEFAULT_MODEL;
+    const modelName = body.modelName ?? agent.modelConfig?.modelName ?? AGENT_MODEL;
     return this.testPrompt.execute({
       document: body.document,
       question: body.question,

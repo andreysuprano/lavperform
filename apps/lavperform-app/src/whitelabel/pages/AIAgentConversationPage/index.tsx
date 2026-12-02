@@ -21,6 +21,7 @@ import { useAIAgent, useUpdateAIAgentPersona } from '@/whitelabel/hooks'
 import { aiAgentService } from '@/whitelabel/services'
 import type { PromptDocument, PromptSheetResponse } from '@/whitelabel/types'
 import { MAX_FILE_SIZE, MAX_FILE_SIZE_IN_BYTES } from '@/utils/constants/upload'
+import { AI_AGENT_DEFAULT_MODEL } from '@/whitelabel/constants/aiAgentModelDefaults'
 
 import {
   INTRO_FIELDS,
@@ -315,7 +316,7 @@ function AIAgentConversationPageBase() {
           description: draft.agentDescription.trim(),
           persona,
           modelConfig: {
-            modelName: 'openai/gpt-5',
+            modelName: AI_AGENT_DEFAULT_MODEL,
             temperature: 0.3,
             maxTokens: 16384,
           },
