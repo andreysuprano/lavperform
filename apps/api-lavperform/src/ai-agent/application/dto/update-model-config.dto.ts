@@ -14,10 +14,10 @@ export class UpdateModelConfigDto {
   @IsOptional()
   temperature?: number;
 
-  @ApiPropertyOptional({ minimum: 1, maximum: 16384 })
+  @ApiPropertyOptional({ minimum: 1, maximum: 943718 })
   @IsInt()
   @Min(1)
-  @Max(16384)
+  @Max(943718)
   @IsOptional()
   maxTokens?: number;
 

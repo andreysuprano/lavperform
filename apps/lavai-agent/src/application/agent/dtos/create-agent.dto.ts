@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
+import { AGENT_MAX_TOKENS } from '../agent-model-defaults';
 import {
   IsBoolean,
   IsEnum,
@@ -109,10 +110,13 @@ export class AgentModelConfigDto {
   @IsOptional()
   temperature?: number;
 
-  @ApiPropertyOptional({ example: 16384, description: 'Máximo de tokens na resposta. Padrão e teto: 16384' })
+  @ApiPropertyOptional({
+    example: AGENT_MAX_TOKENS,
+    description: `Máximo de tokens na resposta. Padrão e teto: ${AGENT_MAX_TOKENS} (máximo do GLM 5.3 Flash)`,
+  })
   @IsInt()
   @Min(1)
-  @Max(16384)
+  @Max(AGENT_MAX_TOKENS)
   @IsOptional()
   maxTokens?: number;
 

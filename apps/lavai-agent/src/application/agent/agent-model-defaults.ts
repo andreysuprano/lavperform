@@ -7,11 +7,11 @@ export const AGENT_TEMPERATURE = 0.3;
 /** Teto da API para a janela de mensagens. Também é o padrão de toda criação. */
 export const AGENT_CONTEXT_WINDOW = 100;
 
-/** Teto de tokens da resposta aceito pela API. Cabe em todos os modelos de atendimento (gpt-4o é o menor). */
-export const AGENT_MAX_TOKENS = 16_384;
+/** Teto de tokens da resposta: o máximo que o GLM 5.3 Flash aceita no OpenRouter. Também é o padrão de toda criação. */
+export const AGENT_MAX_TOKENS = 943_718;
 
 /**
- * Piso de contexto dos modelos de atendimento (128k do gpt-4o; o GLM 5.3 Flash tem 1M).
- * O histórico ocupa o que sobra depois do sistema, da mensagem atual e da resposta.
+ * Contexto do GLM 5.3 Flash (1M).
+ * O histórico ocupa o que sobra depois do sistema, da mensagem atual e da resposta (~100k com o teto de resposta).
  */
-export const AGENT_MODEL_CONTEXT_TOKENS = 128_000;
+export const AGENT_MODEL_CONTEXT_TOKENS = 1_048_576;

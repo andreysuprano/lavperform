@@ -212,7 +212,7 @@ async function insertAgent(client, companyId, agent, instanceName) {
       model.provider ?? 'OPENAI',
       model.modelName ?? 'z-ai/glm-5.3-flash',
       0.3,
-      16384,
+      943718,
       model.topP ?? 1,
       model.frequencyPenalty ?? 0,
       model.presencePenalty ?? 0,

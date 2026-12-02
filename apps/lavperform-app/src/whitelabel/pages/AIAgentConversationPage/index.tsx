@@ -21,7 +21,10 @@ import { useAIAgent, useUpdateAIAgentPersona } from '@/whitelabel/hooks'
 import { aiAgentService } from '@/whitelabel/services'
 import type { PromptDocument, PromptSheetResponse } from '@/whitelabel/types'
 import { MAX_FILE_SIZE, MAX_FILE_SIZE_IN_BYTES } from '@/utils/constants/upload'
-import { AI_AGENT_DEFAULT_MODEL } from '@/whitelabel/constants/aiAgentModelDefaults'
+import {
+  AI_AGENT_DEFAULT_MAX_TOKENS,
+  AI_AGENT_DEFAULT_MODEL,
+} from '@/whitelabel/constants/aiAgentModelDefaults'
 
 import {
   INTRO_FIELDS,
@@ -318,7 +321,7 @@ function AIAgentConversationPageBase() {
           modelConfig: {
             modelName: AI_AGENT_DEFAULT_MODEL,
             temperature: 0.3,
-            maxTokens: 16384,
+            maxTokens: AI_AGENT_DEFAULT_MAX_TOKENS,
           },
           memoryConfig: { memoryType: 'BUFFER', windowSize: 100 },
         })

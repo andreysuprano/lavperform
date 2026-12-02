@@ -41,7 +41,10 @@ import { PromptSheetChat } from '../PromptStudio/PromptSheetChat'
 import type { AdjustmentSeed } from '../PromptStudio/PromptSheetChat'
 import { PromptTestPanel } from '../PromptStudio/PromptTestPanel'
 
-import { AI_AGENT_DEFAULT_MODEL } from '@/whitelabel/constants/aiAgentModelDefaults'
+import {
+  AI_AGENT_DEFAULT_MAX_TOKENS,
+  AI_AGENT_DEFAULT_MODEL,
+} from '@/whitelabel/constants/aiAgentModelDefaults'
 import type { Props } from './AIAgentWizard.types'
 
 const voiceToneItems = [
@@ -247,7 +250,7 @@ function AIAgentWizardBase({ onClose }: Props) {
           modelConfig: {
             modelName: AI_AGENT_DEFAULT_MODEL,
             temperature: 0.3,
-            maxTokens: 16384,
+            maxTokens: AI_AGENT_DEFAULT_MAX_TOKENS,
           },
           memoryConfig: {
             memoryType: 'BUFFER',
