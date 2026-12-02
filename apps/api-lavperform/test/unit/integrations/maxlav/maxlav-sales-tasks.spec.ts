@@ -5,8 +5,8 @@ import { MaxlavSalesTasks } from 'src/integrations/maxlav/crons/maxlav-sales-tas
 import { PrismaService } from 'src/prisma/prisma.service';
 import { QUEUE_NAMES } from 'src/common/queue/queue.constants';
 import { getOpeningHoursTimezone } from 'src/common/utils/date.utils';
+import { maxlavCatchupDates } from 'src/integrations/maxlav/api/maxlav-day';
 import {
-  catchupDates,
   salesBackfill90JobId,
   salesCatchupJobId,
 } from 'src/integrations/sales-import/sales-import-schedule';
@@ -57,7 +57,7 @@ describe('MaxlavSalesTasks', () => {
   it('enfileira hoje e ontem com jobId de slot para cada empresa', async () => {
     mockPrisma.company.findMany.mockResolvedValue(companies);
     mockQueue.add.mockResolvedValue({ id: 'job-1' });
-    const { today, yesterday } = catchupDates(NOW);
+    const { today, yesterday } = maxlavCatchupDates(NOW);
 
     await tasks.handleDailySalesImport();
 
@@ -98,7 +98,7 @@ describe('MaxlavSalesTasks', () => {
 
   it('continua enfileirando a empresa seguinte quando o primeiro job já existe', async () => {
     mockPrisma.company.findMany.mockResolvedValue(companies);
-    const { today, yesterday } = catchupDates(NOW);
+    const { today, yesterday } = maxlavCatchupDates(NOW);
     const duplicateJobId = salesCatchupJobId('maxlav', 'company-1', today, NOW);
     mockQueue.add.mockImplementation(async (_name, _data, opts) => ({
       id: opts.jobId,
@@ -124,6 +124,30 @@ describe('MaxlavSalesTasks', () => {
       { companyId: 'company-2', date: yesterday },
       expect.objectContaining({
         jobId: salesCatchupJobId('maxlav', 'company-2', yesterday, NOW),
+      }),
+    );
+  });
+
+  it('enfileira o dia civil de Brasília quando o UTC já virou', async () => {
+    const late = new Date('2026-10-03T01:10:00.000Z');
+    jest.setSystemTime(late);
+    mockPrisma.company.findMany.mockResolvedValue([companies[0]]);
+    mockQueue.add.mockResolvedValue({ id: 'job-brt' });
+
+    await tasks.handleDailySalesImport();
+
+    expect(mockQueue.add).toHaveBeenCalledWith(
+      QUEUE_NAMES.MAXLAV_SALES_IMPORT,
+      { companyId: 'company-1', date: '2026-10-02' },
+      expect.objectContaining({
+        jobId: salesCatchupJobId('maxlav', 'company-1', '2026-10-02', late),
+      }),
+    );
+    expect(mockQueue.add).toHaveBeenCalledWith(
+      QUEUE_NAMES.MAXLAV_SALES_IMPORT,
+      { companyId: 'company-1', date: '2026-10-01' },
+      expect.objectContaining({
+        jobId: salesCatchupJobId('maxlav', 'company-1', '2026-10-01', late),
       }),
     );
   });

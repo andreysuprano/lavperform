@@ -26,6 +26,12 @@ export const SISLAV_UNKNOWN_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
 export const SESSION_LOCK_MS = 2 * 60 * 1000;
 export const SESSION_REFRESH_BACKOFF_MS = 15 * 60 * 1000;
 
+/** A Linvo vence o acesso em cerca de duas horas. Renova antes disso. */
+export const MAXLAV_PROACTIVE_REFRESH_MS = 45 * 60 * 1000;
+
+/** Validade provisória até a primeira resposta do refresh da Linvo. */
+export const MAXLAV_PROVISIONAL_ACCESS_MS = 2 * 60 * 60 * 1000;
+
 export type PastedTokenPlan =
   | { kind: 'ignore' }
   | { kind: 'static' }
@@ -41,6 +47,7 @@ export function planPastedToken(
   partnerSlug: string | undefined,
   rawToken: string | undefined,
   now = new Date(),
+  rawRefreshToken?: string,
 ): PastedTokenPlan {
   const slug = partnerSlug?.trim().toUpperCase();
   if (!slug || !REFRESHABLE_PARTNER_SLUGS.has(slug)) {
@@ -52,6 +59,12 @@ export function planPastedToken(
     return { kind: 'ignore' };
   }
 
+  const refreshToken = normalizeAccessToken(rawRefreshToken);
+  const hasRefresh =
+    slug === 'MAXLAV' &&
+    refreshToken.length > 0 &&
+    refreshToken !== MASKED_SECRET;
+
   const expiresAt = readJwtExpiry(token);
   if (!expiresAt) {
     if (slug === 'SISLAV') {
@@ -62,10 +75,26 @@ export function planPastedToken(
         refreshAfter: new Date(now.getTime() + SISLAV_FIRST_REFRESH_MS),
       };
     }
+    if (hasRefresh) {
+      return {
+        kind: 'track',
+        accessToken: token,
+        expiresAt: new Date(now.getTime() + MAXLAV_PROVISIONAL_ACCESS_MS),
+        refreshAfter: new Date(now.getTime() + MIN_REFRESH_DELAY_MS),
+      };
+    }
     return { kind: 'static' };
   }
 
   if (expiresAt.getTime() <= now.getTime() + MIN_REFRESH_DELAY_MS) {
+    if (hasRefresh) {
+      return {
+        kind: 'track',
+        accessToken: token,
+        expiresAt,
+        refreshAfter: new Date(now.getTime() + MIN_REFRESH_DELAY_MS),
+      };
+    }
     return {
       kind: 'expired',
       message:
@@ -77,8 +106,39 @@ export function planPastedToken(
     kind: 'track',
     accessToken: token,
     expiresAt,
-    refreshAfter: refreshAfterFor(expiresAt, now),
+    refreshAfter: hasRefresh
+      ? maxlavRefreshAfter(expiresAt, now)
+      : refreshAfterFor(expiresAt, now),
   };
+}
+
+function maxlavRefreshAfter(expiresAt: Date, now: Date): Date {
+  const beforeExpiry = refreshAfterFor(expiresAt, now);
+  const proactive = new Date(now.getTime() + MAXLAV_PROACTIVE_REFRESH_MS);
+  if (proactive.getTime() < beforeExpiry.getTime()) return proactive;
+  return beforeExpiry;
+}
+
+export function schedulePartnerRefresh(
+  partnerSlug: string,
+  expiresAt: Date,
+  requested: Date | undefined,
+  now: Date,
+): Date {
+  if (
+    requested &&
+    requested.getTime() > now.getTime() &&
+    requested.getTime() < expiresAt.getTime()
+  ) {
+    return requested;
+  }
+
+  const beforeExpiry = refreshAfterFor(expiresAt, now);
+  if (partnerSlug.trim().toUpperCase() !== 'MAXLAV') return beforeExpiry;
+
+  const proactive = new Date(now.getTime() + MAXLAV_PROACTIVE_REFRESH_MS);
+  if (proactive.getTime() < beforeExpiry.getTime()) return proactive;
+  return beforeExpiry;
 }
 
 export function refreshAfterFor(expiresAt: Date, now: Date): Date {

@@ -19,6 +19,28 @@ describe('MaxlavService HTTP pace', () => {
     jest.restoreAllMocks();
   });
 
+  it('busca o dia civil de Brasília, não a meia-noite UTC', async () => {
+    const httpService = {
+      get: jest.fn().mockReturnValue(ordersPage([])),
+    };
+    const service = new MaxlavService(httpService as any);
+
+    await service.getDailySales('token', '2026-10-01');
+
+    expect(httpService.get).toHaveBeenCalledWith(
+      expect.stringContaining('/v1/orders'),
+      expect.objectContaining({
+        params: expect.objectContaining({
+          period: 'custom',
+          beginDate: '2026-10-01T03:00:00.000Z',
+          endDate: '2026-10-02T02:59:59.999Z',
+          mask: true,
+          showName: true,
+        }),
+      }),
+    );
+  });
+
   it('espera 400 ms a partir da segunda página', async () => {
     const httpService = {
       get: jest

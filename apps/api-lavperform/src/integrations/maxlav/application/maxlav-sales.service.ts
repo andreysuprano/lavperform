@@ -31,6 +31,14 @@ import { IntegrationSessionService } from '../../session-refresh/integration-ses
 
 const PARTNER_SLUG = 'MAXLAV';
 
+function isMaxlavUnauthorized(error: unknown): boolean {
+  if (typeof error === 'object' && error !== null && 'status' in error) {
+    if ((error as { status?: unknown }).status === 401) return true;
+  }
+  const message = error instanceof Error ? error.message : String(error);
+  return message.includes('401');
+}
+
 @Injectable()
 export class MaxlavSalesService {
   private readonly logger = new Logger(MaxlavSalesService.name);
@@ -83,12 +91,17 @@ export class MaxlavSalesService {
     return integration;
   }
 
-  private async tokenFor(integration: {
-    id: string;
-    apiKey?: string;
-  }): Promise<string | null> {
+  private async tokenFor(
+    integration: DigitalMenuIntegration,
+    options?: { force?: boolean },
+  ): Promise<string | null> {
     if (!this.sessions) return integration.apiKey ?? null;
-    return this.sessions.currentAccessToken(integration.id, integration.apiKey);
+    return this.sessions.ensureFreshAccess(
+      integration,
+      PARTNER_SLUG,
+      new Date(),
+      options,
+    );
   }
 
   // ─── cron entry point ─────────────────────────────────────────────────────
@@ -114,7 +127,7 @@ export class MaxlavSalesService {
         return;
       }
 
-      const orders = await this.maxlavService.getDailySales(token, date);
+      const orders = await this.loadDailySales(integration, token, date);
 
       this.logger.log(
         `${orders.length} pedidos Maxlav encontrados para empresa ${companyId} - ${date}`,
@@ -140,6 +153,21 @@ export class MaxlavSalesService {
         error.message,
       );
       throw error;
+    }
+  }
+
+  private async loadDailySales(
+    integration: DigitalMenuIntegration,
+    token: string,
+    date: string,
+  ) {
+    try {
+      return await this.maxlavService.getDailySales(token, date);
+    } catch (error) {
+      if (!isMaxlavUnauthorized(error) || !this.sessions) throw error;
+      const refreshed = await this.tokenFor(integration, { force: true });
+      if (!refreshed || refreshed === token) throw error;
+      return this.maxlavService.getDailySales(refreshed, date);
     }
   }
 
