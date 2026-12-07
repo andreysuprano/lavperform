@@ -8,17 +8,19 @@ import {
   Switch,
   Text,
 } from '@chakra-ui/react'
-import { memo, useEffect } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 
 import { useUpdateAIAgentFilterConfig } from '@/whitelabel/hooks'
 import type { AIAgent } from '@/whitelabel/types'
 
+import { formatPhone, normalizePhoneList } from '../phone-list'
 import { TagsInput } from './TagsInput'
 
 interface FilterFormData {
   allowedPhones: string[]
   allowedGroups: string[]
+  blockedPhones: string[]
   triggerEnabled: boolean
   triggerWords: string[]
   triggerCaseSensitive: boolean
@@ -30,6 +32,7 @@ function buildFilterForm(agent: AIAgent): FilterFormData {
   return {
     allowedPhones: fc?.allowedPhones ?? [],
     allowedGroups: fc?.allowedGroups ?? [],
+    blockedPhones: fc?.blockedPhones ?? [],
     triggerEnabled: fc?.triggerEnabled ?? false,
     triggerWords: fc?.triggerWords ?? [],
     triggerCaseSensitive: fc?.triggerCaseSensitive ?? false,
@@ -87,6 +90,7 @@ function FiltersTabBase({ agent }: FiltersTabProps) {
   }, [agent, form])
 
   const triggerEnabled = form.watch('triggerEnabled')
+  const [invalidBlocked, setInvalidBlocked] = useState<string[]>([])
 
   const handleSave = async () => {
     const values = form.getValues()
@@ -132,6 +136,34 @@ function FiltersTabBase({ agent }: FiltersTabProps) {
                   onChange={field.onChange}
                   placeholder="Adicione um chatId de grupo (vazio = todos)"
                 />
+              </Field.Root>
+            )}
+          />
+
+          <Controller
+            control={form.control}
+            name="blockedPhones"
+            render={({ field }) => (
+              <Field.Root invalid={invalidBlocked.length > 0}>
+                <Field.Label>Telefones bloqueados</Field.Label>
+                <TagsInput
+                  value={field.value.map(formatPhone)}
+                  onChange={(tags) => {
+                    const { phones, invalid } = normalizePhoneList(tags)
+                    setInvalidBlocked(invalid)
+                    field.onChange(phones)
+                  }}
+                  placeholder="Adicione um número com DDD e pressione Enter (vazio = nenhum)"
+                />
+                {invalidBlocked.length > 0 ? (
+                  <Field.ErrorText>
+                    Número inválido: {invalidBlocked.join(', ')}. Informe DDD e número.
+                  </Field.ErrorText>
+                ) : (
+                  <Field.HelperText>
+                    O agente não responde nada a esses números, nem a saudação.
+                  </Field.HelperText>
+                )}
               </Field.Root>
             )}
           />

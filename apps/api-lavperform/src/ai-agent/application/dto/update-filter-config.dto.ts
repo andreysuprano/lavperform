@@ -14,6 +14,15 @@ export class UpdateFilterConfigDto {
   @IsOptional()
   allowedGroups?: string[];
 
+  @ApiPropertyOptional({
+    type: [String],
+    description: 'Telefones bloqueados: o agente não responde nada a eles. Cada número é padronizado com DDI.',
+  })
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  blockedPhones?: string[];
+
   @ApiPropertyOptional({ description: 'Agente só responde quando encontrar uma triggerWord' })
   @IsBoolean()
   @IsOptional()

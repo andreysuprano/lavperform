@@ -1,6 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { CompanyServiceModel, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { BLOCKED_PHONES_KEY, blockedPhonesAnswer } from './blocked-phones-answer';
 
 const STALE_MESSAGE = 'O texto mudou. Peça a alteração de novo.';
 
@@ -188,11 +189,12 @@ export class PromptSheetService {
         }
       }
 
+      const stored = key === BLOCKED_PHONES_KEY ? blockedPhonesAnswer(value) : value;
       const prevAnswers =
         (locked[0]?.answers as Record<string, string> | null) ?? {};
       const answers: Record<string, string> = {
         ...prevAnswers,
-        [key]: value,
+        [key]: stored,
       };
 
       const sheet =

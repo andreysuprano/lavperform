@@ -33,6 +33,18 @@ export class UpdateAgentFilterConfigDto {
   @IsOptional()
   allowedGroups?: string[];
 
+  @ApiPropertyOptional({
+    type: [String],
+    example: ['5541999990001', '(11) 98888-7777'],
+    description:
+      'Telefones bloqueados. O agente não responde nada a eles, nem a saudação. ' +
+      'Cada número é padronizado para dígitos com DDI (55 quando brasileiro). Vazio = ninguém bloqueado.',
+  })
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  blockedPhones?: string[];
+
   // ─── Gatilho textual ─────────────────────────────────────────────────────────
 
   @ApiPropertyOptional({

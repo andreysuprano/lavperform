@@ -29,7 +29,7 @@ import {
 } from '../types/incoming-message.types';
 import { HumanTakeoverService } from './human-takeover.service';
 import { HumanTypingPauseService } from './human-typing-pause.service';
-import { MessageFilterService } from './message-filter.service';
+import { isBlockedContact, MessageFilterService } from './message-filter.service';
 
 const WAITING_ACK_TTL_SECONDS = 120;
 
@@ -79,6 +79,7 @@ export class WaitingAckService implements OnModuleInit, OnModuleDestroy {
     const text = agent.journeyConfig?.waitingAckMessage?.trim() ?? '';
     if (!agent.journeyConfig?.waitingAckEnabled || !text) return;
     if (message.isFromMe || message.wasSentByApi) return;
+    if (isBlockedContact(message, agent)) return;
     if (await this.humanTakeover.isInTakeover(agent.id, message.chatId)) return;
     if (await this.typingPause.isPaused(agent.id, message.chatId)) return;
     if (this.isIgnoredNotificationPhone(message, agent)) return;
