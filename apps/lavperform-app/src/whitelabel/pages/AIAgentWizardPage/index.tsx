@@ -23,7 +23,10 @@ import {
   objectiveFor,
   STORE_KEY,
   wizardChoice,
+  wizardHint,
   wizardKeys,
+  wizardOtherLabel,
+  wizardPlaceholder,
   wizardProgress,
   wizardQuestion,
   wizardShownAnswer,
@@ -349,9 +352,16 @@ function AIAgentWizardModalBase({ open, onClose }: Props) {
                 visibleKeys.map((stepKey) =>
                   stepKey === key ? (
                     <Stack gap={5} key={stepKey} ref={currentStepRef}>
-                      <Text fontSize="xl" fontWeight="semibold" lineHeight="short">
-                        {wizardQuestion(stepKey, sheet.serviceModel)}
-                      </Text>
+                      <Stack gap={1}>
+                        <Text fontSize="xl" fontWeight="semibold" lineHeight="short">
+                          {wizardQuestion(stepKey, sheet.serviceModel)}
+                        </Text>
+                        {wizardHint(stepKey) && (
+                          <Text color="fg.muted" fontSize="sm">
+                            {wizardHint(stepKey)}
+                          </Text>
+                        )}
+                      </Stack>
                       <StepEditor
                         draft={draft}
                         onChange={setDraft}
@@ -501,7 +511,7 @@ function StepEditor({
           py={3}
           variant={draft.otherOpen ? 'solid' : 'outline'}
         >
-          Outra resposta
+          {wizardOtherLabel(stepKey)}
         </Button>
       )}
       {(draft.otherOpen || choice.textOnly) && (
@@ -510,7 +520,7 @@ function StepEditor({
           onKeyDown={(event) => {
             if (event.key === 'Enter') onEnter()
           }}
-          placeholder="Escreva sua resposta"
+          placeholder={wizardPlaceholder(stepKey)}
           value={draft.otherText}
         />
       )}

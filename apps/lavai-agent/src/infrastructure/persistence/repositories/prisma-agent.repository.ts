@@ -390,7 +390,7 @@ export class PrismaAgentRepository implements AgentRepositoryPort {
 
   private mapFilterConfig(row: {
     id: string; agentId: string;
-    allowedPhones: string[]; allowedGroups: string[];
+    allowedPhones: string[]; allowedGroups: string[]; blockedPhones: string[];
     triggerEnabled: boolean; triggerWords: string[];
     triggerCaseSensitive: boolean; triggerRemoveFromText: boolean;
     createdAt: Date; updatedAt: Date;
@@ -400,6 +400,7 @@ export class PrismaAgentRepository implements AgentRepositoryPort {
       agentId: row.agentId,
       allowedPhones: row.allowedPhones,
       allowedGroups: row.allowedGroups,
+      blockedPhones: row.blockedPhones,
       triggerEnabled: row.triggerEnabled,
       triggerWords: row.triggerWords,
       triggerCaseSensitive: row.triggerCaseSensitive,

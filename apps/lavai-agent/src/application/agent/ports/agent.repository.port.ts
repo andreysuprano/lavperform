@@ -142,6 +142,7 @@ export interface AgentFilterConfigData {
   agentId: string;
   allowedPhones: string[];
   allowedGroups: string[];
+  blockedPhones: string[];
   triggerEnabled: boolean;
   triggerWords: string[];
   triggerCaseSensitive: boolean;
@@ -254,6 +255,7 @@ export interface UpdateAgentMediaConfigInput {
 export interface UpdateAgentFilterConfigInput {
   allowedPhones?: string[];
   allowedGroups?: string[];
+  blockedPhones?: string[];
   triggerEnabled?: boolean;
   triggerWords?: string[];
   triggerCaseSensitive?: boolean;

@@ -74,10 +74,15 @@ export const PROMPT_SHEET_KEYS = [
   'serviceFold',
 ] as const;
 
+/** Respostas do assistente que não entram no prompt (ex.: telefones bloqueados vão para os filtros). */
+export const PROMPT_SHEET_EXTRA_KEYS = ['blockedPhones'] as const;
+
+const ACCEPTED_KEYS = [...PROMPT_SHEET_KEYS, ...PROMPT_SHEET_EXTRA_KEYS];
+
 export class PutPromptSheetAnswerDto {
-  @ApiProperty({ enum: PROMPT_SHEET_KEYS })
+  @ApiProperty({ enum: ACCEPTED_KEYS })
   @IsString()
-  @IsIn(PROMPT_SHEET_KEYS)
+  @IsIn(ACCEPTED_KEYS)
   key!: string;
 
   @ApiProperty()

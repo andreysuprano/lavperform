@@ -102,6 +102,8 @@ export interface AIAgentNotificationConfig {
 export interface AIAgentFilterConfig {
   allowedPhones?: string[]
   allowedGroups?: string[]
+  /** Telefones (dígitos com DDI) a quem o agente não responde nada. */
+  blockedPhones?: string[]
   triggerEnabled?: boolean
   triggerWords?: string[]
   triggerCaseSensitive?: boolean

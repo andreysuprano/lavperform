@@ -142,6 +142,19 @@ describe('WaitingAckService', () => {
     expect(redis.set).not.toHaveBeenCalled();
   });
 
+  it('não envia a saudação ao telefone bloqueado', async () => {
+    const message = textMessage();
+    await service.maybeSend(
+      message,
+      publicAgent({ filterConfig: filterConfig({ blockedPhones: [message.senderPhone] }) }),
+      { dedupe: true },
+    );
+
+    expect(sender.send).not.toHaveBeenCalled();
+    expect(redis.set).not.toHaveBeenCalled();
+    expect(conversations.addMessage).not.toHaveBeenCalled();
+  });
+
   it('não envia quando o gatilho está ausente', async () => {
     await service.maybeSend(
       textMessage({ text: 'oi' }),
@@ -402,6 +415,7 @@ function filterConfig(
     agentId: 'agent-1',
     allowedPhones: [],
     allowedGroups: [],
+    blockedPhones: [],
     triggerEnabled: false,
     triggerWords: [],
     triggerCaseSensitive: false,

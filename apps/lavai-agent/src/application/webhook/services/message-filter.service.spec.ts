@@ -144,6 +144,34 @@ describe('MessageFilterService', () => {
     expect(humanRelease.release).not.toHaveBeenCalled();
   });
 
+  it('não responde nada ao telefone bloqueado, mesmo salvo em outro formato', async () => {
+    const agent = {
+      id: 'agent-1',
+      filterConfig: { allowedPhones: [], allowedGroups: [], blockedPhones: ['5511999999999'] },
+      notificationConfig: null,
+    } as unknown as AgentWithConfigsData;
+
+    const result = await service.checkAccess(
+      { ...baseMessage, senderPhone: '551199999999', chatId: '551199999999@s.whatsapp.net' },
+      agent,
+    );
+
+    expect(result).toEqual({ allowed: false, reason: 'Telefone bloqueado' });
+    expect(humanTakeover.isInTakeover).not.toHaveBeenCalled();
+  });
+
+  it('responde quem não está na lista de bloqueados', async () => {
+    const agent = {
+      id: 'agent-1',
+      filterConfig: { allowedPhones: [], allowedGroups: [], blockedPhones: ['5541988887777'] },
+      notificationConfig: null,
+    } as unknown as AgentWithConfigsData;
+
+    const result = await service.checkAccess(baseMessage, agent);
+
+    expect(result.allowed).toBe(true);
+  });
+
   it('não responde o cliente enquanto o atendente está em controle', async () => {
     humanTakeover.isInTakeover.mockResolvedValue(true);
     const agent = {

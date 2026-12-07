@@ -43,6 +43,20 @@ describe('wizard steps', () => {
     expect(wizardKeys('CONVENTIONAL')).not.toContain('agentObjective')
   })
 
+  it('pergunta por último os números bloqueados, com resposta opcional', () => {
+    expect(wizardKeys('SELF_SERVICE').at(-1)).toBe('blockedPhones')
+    expect(wizardKeys('CONVENTIONAL').at(-1)).toBe('blockedPhones')
+    expect(wizardChoice('blockedPhones', 'SELF_SERVICE', null)).toEqual({
+      options: ['Não tem'],
+      textOnly: false,
+    })
+    expect(wizardQuestion('blockedPhones', 'SELF_SERVICE')).toMatch(/não deve responder/)
+    const progress = { ...empty, answers: { blockedPhones: '5511999998888,554133334444' } }
+    expect(wizardShownAnswer('blockedPhones', 'SELF_SERVICE', progress)).toBe(
+      '+55 (11) 99999-8888, +55 (41) 3333-4444',
+    )
+  })
+
   it('retoma a confirmação da loja quando falta um dado do cadastro', () => {
     expect(
       nextWizardKey('SELF_SERVICE', {

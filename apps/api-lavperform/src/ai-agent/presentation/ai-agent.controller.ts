@@ -38,6 +38,7 @@ import {
 } from '../application/dto/knowledge-file.dto';
 import { PutPromptSheetAnswerDto } from '../application/dto/put-prompt-sheet-answer.dto';
 import { AgentCompanyGuard } from './agent-company.guard';
+import { BLOCKED_PHONES_KEY, blockedPhonesFrom } from '../application/blocked-phones-answer';
 
 @ApiTags('Agentes de IA')
 @Controller()
@@ -434,6 +435,11 @@ export class AiAgentController {
         )
       : await this.promptSheetService.putAnswer(companyId, agentId, body.key, body.value);
     await this.aiAgentService.syncSheetFacts(agentId, saved.serviceModel, saved.answers);
+    if (body.key === BLOCKED_PHONES_KEY) {
+      await this.aiAgentService.updateFilterConfig(agentId, {
+        blockedPhones: blockedPhonesFrom(saved.answers[BLOCKED_PHONES_KEY]),
+      });
+    }
     return saved;
   }
 

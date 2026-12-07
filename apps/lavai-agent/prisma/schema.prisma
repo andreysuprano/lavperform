@@ -252,6 +252,8 @@ model AgentFilterConfig {
   allowedPhones         String[] @map("allowed_phones")
   /// Lista de chatIds de grupos permitidos. Vazio = todos.
   allowedGroups         String[] @map("allowed_groups")
+  /// Telefones bloqueados (dígitos com DDI). O agente não responde nada a eles.
+  blockedPhones         String[] @default([]) @map("blocked_phones")
 
   /// Habilita o gatilho textual: agente só responde se encontrar uma palavra-chave.
   triggerEnabled        Boolean  @default(false) @map("trigger_enabled")

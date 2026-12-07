@@ -23,6 +23,7 @@ import { CreateMcpServerDto } from './dto/create-mcp-server.dto';
 import { UpdateMcpServerDto } from './dto/update-mcp-server.dto';
 import { CreateKnowledgeFileDto, UpdateKnowledgeFileDto } from './dto/knowledge-file.dto';
 import { PromptSheetService } from './prompt-sheet.service';
+import { BLOCKED_PHONES_KEY, blockedPhonesFrom } from './blocked-phones-answer';
 
 type OverAgentAgent = {
   id: string;
@@ -655,8 +656,16 @@ export class AiAgentService {
       await this.promptSheetService.markPending(companyId, agentId);
     }
 
+    await this.syncBlockedPhones(agentId, sheet.answers);
     await this.promptSheetService.adoptAndClear(companyId, agentId);
     return { id: agentId };
+  }
+
+  /** Telefones bloqueados respondidos no assistente viram filtro do agente. */
+  async syncBlockedPhones(agentId: string, answers: Record<string, string>) {
+    const blockedPhones = blockedPhonesFrom(answers[BLOCKED_PHONES_KEY]);
+    if (blockedPhones.length === 0) return;
+    await this.lavaiAgentApi.updateFilterConfig(agentId, { blockedPhones });
   }
 
   async listConfiguratorTurns(userId: string, companyId: string, agentId: string) {

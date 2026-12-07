@@ -15,6 +15,7 @@ import { HumanTypingPauseService } from './human-typing-pause.service';
 import { MessageBufferService } from './message-buffer.service';
 import { matchesReleaseKeyword } from './release-keyword';
 import { whatsappPhonesMatch } from '../../customer-journey/services/journey-template.service';
+import { isBlockedPhone } from '../../agent/utils/blocked-phones';
 
 export interface FilterResult {
   allowed: boolean;
@@ -34,11 +35,12 @@ export interface FilterResult {
  *  1. isFromMe → a própria conta não recebe resposta. Saudação automática,
  *     fluxo e mensagem da API não colocam o chat em espera nem apagam a pausa.
  *     Texto curto digitado no aparelho marca os 10 min e a IA para de responder.
- *  2. humanTakeover → bloqueia respostas do bot enquanto o atendente está em controle.
- *  3. telefone de notificação ignorado → descarta respostas do responsável do alerta.
- *  4. allowedPhones → rejeita remetentes não autorizados
- *  5. allowedGroups → rejeita grupos não autorizados
- *  6. triggerWords → verifica gatilho textual no triggerText fornecido
+ *  2. blockedPhones → contato bloqueado não recebe resposta nenhuma.
+ *  3. humanTakeover → bloqueia respostas do bot enquanto o atendente está em controle.
+ *  4. telefone de notificação ignorado → descarta respostas do responsável do alerta.
+ *  5. allowedPhones → rejeita remetentes não autorizados
+ *  6. allowedGroups → rejeita grupos não autorizados
+ *  7. triggerWords → verifica gatilho textual no triggerText fornecido
  */
 @Injectable()
 export class MessageFilterService {
@@ -85,6 +87,13 @@ export class MessageFilterService {
         );
       }
       return { allowed: false, reason: 'Mensagem da própria instância ignorada' };
+    }
+
+    if (isBlockedContact(message, agent)) {
+      this.logger.log(
+        `[Filter] Descartado (telefone bloqueado) | sender=${message.senderPhone} | agente=${agent.id}`,
+      );
+      return { allowed: false, reason: 'Telefone bloqueado' };
     }
 
     const inTakeover = await this.humanTakeover.isInTakeover(agent.id, message.chatId);
@@ -237,4 +246,10 @@ export class MessageFilterService {
   private normalizePhone(phone: string): string {
     return phone.replace(/\D/g, '');
   }
+}
+
+/** O remetente, ou o chat quando é conversa individual, está na lista de bloqueados. */
+export function isBlockedContact(message: IncomingMessage, agent: AgentWithConfigsData): boolean {
+  const contact = message.isGroup ? [message.senderPhone] : [message.senderPhone, message.chatId];
+  return isBlockedPhone(contact, agent.filterConfig?.blockedPhones);
 }
