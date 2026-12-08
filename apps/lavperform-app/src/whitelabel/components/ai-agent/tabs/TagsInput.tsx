@@ -33,11 +33,11 @@ function TagsInputBase({ value, onChange, placeholder }: TagsInputProps) {
   }
 
   return (
-    <Box>
+    <Box w="full">
       {value.length > 0 && (
         <Wrap gap={2} mb={2}>
           {value.map((tag, index) => (
-            <Badge key={`${tag}-${index}`} variant="subtle" colorPalette="gray">
+            <Badge key={`${tag}-${index}`} variant="subtle" colorPalette="gray" size="md">
               <HStack gap={1}>
                 <span>{tag}</span>
                 <Icon
@@ -59,7 +59,8 @@ function TagsInputBase({ value, onChange, placeholder }: TagsInputProps) {
           if (draft.trim()) addTag(draft)
         }}
         placeholder={placeholder}
-        size="sm"
+        size="md"
+        w="full"
       />
     </Box>
   )
