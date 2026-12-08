@@ -509,7 +509,7 @@ export class AutomaticCampaignPrismaRepository implements IAutomaticCampaignRepo
         campaignId: string,
         filter: ResolvedCampaignMessagesFilter,
     ): Promise<{ data: any[]; meta: any }> {
-        const { page, limit, orderBy, orderDirection, startDate, endDate, rfvClassification, status } = filter;
+        const { page, limit, orderBy, orderDirection, startDate, endDate, rfvClassification, status, hasSale } = filter;
         const skip = (page - 1) * limit;
 
         const where: Prisma.MessageWhereInput = {
@@ -522,6 +522,8 @@ export class AutomaticCampaignPrismaRepository implements IAutomaticCampaignRepo
                 ? { segmentation: { in: rfvClassification } }
                 : {}),
             ...(status && status.length > 0 ? { status: { in: status } } : {}),
+            ...(hasSale === true ? { MessageOrders: { some: {} } } : {}),
+            ...(hasSale === false ? { MessageOrders: { none: {} } } : {}),
         };
 
         const [messages, total] = await Promise.all([

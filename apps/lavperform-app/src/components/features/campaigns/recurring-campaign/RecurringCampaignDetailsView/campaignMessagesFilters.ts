@@ -16,6 +16,20 @@ export interface CampaignMessagesFiltersState {
   dateRange: DateRangeValue
   rfv: RfvClassificationSnake[]
   status: RecurringCampaignMessageStatus[]
+  /** "with" = gerou venda, "without" = não gerou. Os dois ou nenhum = sem filtro. */
+  sale: MessageSaleFilter[]
+}
+
+export type MessageSaleFilter = 'with' | 'without'
+
+const SALE_VALUES = new Set<MessageSaleFilter>(['with', 'without'])
+
+/** Converte a seleção de venda no parâmetro hasSale da API. */
+export function saleToHasSale(sale: MessageSaleFilter[]): boolean | undefined {
+  const withSale = sale.includes('with')
+  const withoutSale = sale.includes('without')
+  if (withSale === withoutSale) return undefined
+  return withSale
 }
 
 export const DEFAULT_MESSAGES_RANGE: DateRangeValue = {
@@ -72,7 +86,10 @@ export function parseMessagesFiltersFromSearch(
     RecurringCampaignMessageStatus =>
     STATUS_VALUES.has(v as RecurringCampaignMessageStatus))
 
-  return { dateRange, rfv, status }
+  const sale = parseListParam(params, 'sale').filter((v): v is MessageSaleFilter =>
+    SALE_VALUES.has(v as MessageSaleFilter))
+
+  return { dateRange, rfv, status, sale }
 }
 
 function toYMDLocal(d: Date): string {
@@ -120,6 +137,8 @@ export function filtersToMessagesQuery(
   }
   if (filters.rfv.length) query.rfvClassification = filters.rfv
   if (filters.status.length) query.status = filters.status
+  const hasSale = saleToHasSale(filters.sale)
+  if (hasSale !== undefined) query.hasSale = hasSale
 
   return Object.keys(query).length ? query : undefined
 }
@@ -138,6 +157,7 @@ export function writeMessagesFiltersToSearch(
   sp.delete('endDate')
   sp.delete('rfvClassification')
   sp.delete('status')
+  sp.delete('sale')
 
   const dates = dateRangeToMessagesDates(filters.dateRange)
   if (dates) {
@@ -146,6 +166,7 @@ export function writeMessagesFiltersToSearch(
   }
   for (const rfv of filters.rfv) sp.append('rfvClassification', rfv)
   for (const status of filters.status) sp.append('status', status)
+  for (const sale of filters.sale) sp.append('sale', sale)
 
   return sp
 }
@@ -157,6 +178,7 @@ export function isDefaultMessagesFilters(
     filters.dateRange.kind === 'preset' &&
     filters.dateRange.days === 1 &&
     filters.rfv.length === 0 &&
-    filters.status.length === 0
+    filters.status.length === 0 &&
+    filters.sale.length === 0
   )
 }

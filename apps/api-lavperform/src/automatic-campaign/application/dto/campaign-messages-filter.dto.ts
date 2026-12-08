@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { BadRequestException } from '@nestjs/common';
 import {
   IsArray,
+  IsBoolean,
   IsDateString,
   IsEnum,
   IsOptional,
@@ -86,6 +87,24 @@ export class CampaignMessagesFilterDto extends PaginationDto {
   @IsArray()
   @IsEnum(MessageStatus, { each: true })
   status?: MessageStatus[];
+
+  @ApiProperty({
+    description:
+      'true = só mensagens que geraram venda; false = só as que não geraram. Se não informado, retorna todas.',
+    required: false,
+    type: Boolean,
+  })
+  @IsOptional()
+  @Transform(({ value }) => toBoolean(value))
+  @IsBoolean()
+  hasSale?: boolean;
+}
+
+function toBoolean(value: unknown): unknown {
+  if (value === undefined || value === null || value === '') return undefined;
+  if (value === true || value === 'true') return true;
+  if (value === false || value === 'false') return false;
+  return value;
 }
 
 export interface ResolvedCampaignMessagesFilter {
@@ -93,6 +112,8 @@ export interface ResolvedCampaignMessagesFilter {
   endDate: Date;
   rfvClassification?: string[];
   status?: MessageStatus[];
+  /** true = com venda atribuída; false = sem venda; ausente = todas. */
+  hasSale?: boolean;
   page: number;
   limit: number;
   orderBy: string;
@@ -107,6 +128,7 @@ export interface ResolvedCampaignMessagesFilter {
  *   Se apenas um vier, lança BadRequestException.
  * - rfvClassification: se vazio/ausente, não filtra (retorna todos).
  * - status: se vazio/ausente, não filtra (retorna todos).
+ * - hasSale: true/false filtra pela venda atribuída à mensagem; ausente não filtra.
  */
 export function resolveCampaignMessagesFilter(
   dto: CampaignMessagesFilterDto | undefined,
@@ -166,6 +188,7 @@ export function resolveCampaignMessagesFilter(
     endDate,
     rfvClassification,
     status,
+    hasSale: typeof dto?.hasSale === 'boolean' ? dto.hasSale : undefined,
     page: dto?.page ?? 1,
     limit: dto?.limit ?? 100,
     orderBy: dto?.orderBy ?? 'createdAt',

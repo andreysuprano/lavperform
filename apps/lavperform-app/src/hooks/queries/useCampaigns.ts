@@ -112,6 +112,7 @@ function messagesQueryKey(query?: RecurringCampaignMessagesQuery): string {
     query.endDate ?? '',
     rfv,
     status,
+    query.hasSale === undefined ? '' : String(query.hasSale),
     query.page ?? '',
     query.limit ?? '',
     query.orderBy ?? '',

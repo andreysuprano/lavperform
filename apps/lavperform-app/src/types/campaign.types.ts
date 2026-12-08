@@ -196,6 +196,8 @@ export interface RecurringCampaignMessagesQuery {
   endDate?: string
   rfvClassification?: RfvClassificationSnake[]
   status?: RecurringCampaignMessageStatus[]
+  /** true = só mensagens que geraram venda; false = só as que não geraram. */
+  hasSale?: boolean
   page?: number
   limit?: number
   orderBy?: string

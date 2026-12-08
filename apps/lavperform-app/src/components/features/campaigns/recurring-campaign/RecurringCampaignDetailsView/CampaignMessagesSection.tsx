@@ -30,6 +30,7 @@ import {
   LuMessageSquare,
   LuPhone,
   LuShoppingBag,
+  LuShoppingCart,
   LuTag,
   LuX,
 } from 'react-icons/lu'
@@ -61,6 +62,7 @@ import {
   DEFAULT_MESSAGES_RANGE,
   filtersToMessagesQuery,
   isDefaultMessagesFilters,
+  type MessageSaleFilter,
   parseMessagesFiltersFromSearch,
   writeMessagesFiltersToSearch,
 } from './campaignMessagesFilters'
@@ -209,6 +211,16 @@ const RFV_OPTIONS = clientTypesOptions.items.map((item) => ({
   value: item.value as RfvClassificationSnake,
   label: item.label,
 }))
+
+const SALE_OPTIONS: Array<{ value: MessageSaleFilter; label: string }> = [
+  { value: 'with', label: 'Com venda' },
+  { value: 'without', label: 'Sem venda' },
+]
+
+const SALE_LABEL: Record<MessageSaleFilter, string> = {
+  with: 'Com venda',
+  without: 'Sem venda',
+}
 
 const STATUS_ORDER: RecurringCampaignMessageStatus[] = [
   'PENDING',
@@ -359,11 +371,17 @@ function CampaignMessagesSectionComponent({ campaignId, companyId }: Props) {
     [updateFilters]
   )
 
+  const handleSaleChange = useCallback(
+    (next: string[]) => updateFilters({ sale: next as MessageSaleFilter[] }),
+    [updateFilters]
+  )
+
   const handleClearAll = useCallback(() => {
     updateFilters({
       dateRange: DEFAULT_MESSAGES_RANGE,
       rfv: [],
       status: [],
+      sale: [],
     })
   }, [updateFilters])
 
@@ -397,6 +415,15 @@ function CampaignMessagesSectionComponent({ campaignId, companyId }: Props) {
         label: `Status: ${item?.label ?? value}`,
         onRemove: () =>
           updateFilters({ status: filters.status.filter((v) => v !== value) }),
+      })
+    }
+
+    for (const value of filters.sale) {
+      chips.push({
+        id: `sale:${value}`,
+        label: `Venda: ${SALE_LABEL[value]}`,
+        onRemove: () =>
+          updateFilters({ sale: filters.sale.filter((v) => v !== value) }),
       })
     }
 
@@ -479,7 +506,7 @@ function CampaignMessagesSectionComponent({ campaignId, companyId }: Props) {
                 color="fg.muted"
                 fontSize="xs"
               >
-                Histórico dos disparos com filtros de período, RFV e status
+                Histórico dos disparos com filtros de período, RFV, status e venda
               </Text>
             </Stack>
           </HStack>
@@ -534,6 +561,13 @@ function CampaignMessagesSectionComponent({ campaignId, companyId }: Props) {
             onChange={handleStatusChange}
             options={STATUS_OPTIONS}
             value={filters.status}
+          />
+          <MultiSelectFilter
+            icon={<LuShoppingCart size={14} />}
+            label="Venda"
+            onChange={handleSaleChange}
+            options={SALE_OPTIONS}
+            value={filters.sale}
           />
           {!isDefault && (
             <Box
