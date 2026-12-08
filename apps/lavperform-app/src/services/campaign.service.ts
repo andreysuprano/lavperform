@@ -46,6 +46,8 @@ function buildCampaignMessagesParams(
     }
   }
 
+  if (query.hasSale !== undefined) params.append('hasSale', String(query.hasSale))
+
   if (query.page != null) params.append('page', String(query.page))
   if (query.limit != null) params.append('limit', String(query.limit))
   if (query.orderBy) params.append('orderBy', query.orderBy)

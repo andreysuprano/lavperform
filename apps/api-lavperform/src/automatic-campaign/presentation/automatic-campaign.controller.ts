@@ -240,6 +240,12 @@ export class AutomaticCampaignController {
     enum: MessageStatus,
     description: 'Filtrar por status da mensagem (pode ser múltiplos). Se omitido, retorna todos.',
   })
+  @ApiQuery({
+    name: 'hasSale',
+    required: false,
+    type: Boolean,
+    description: 'true = só mensagens que geraram venda; false = só as que não geraram. Se omitido, retorna todas.',
+  })
   @ApiResponse({ status: 200, description: 'Mensagens da campanha automática encontradas' })
   @ApiResponse({ status: 400, description: 'Parâmetros de filtro inválidos' })
   @ApiResponse({ status: 404, description: 'Campanha automática não encontrada' })

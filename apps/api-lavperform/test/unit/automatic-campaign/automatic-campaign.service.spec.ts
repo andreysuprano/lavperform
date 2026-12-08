@@ -670,6 +670,7 @@ describe('AutomaticCampaignService', () => {
       expect(filterArg.endDate.getUTCHours()).toBe(23);
       expect(filterArg.rfvClassification).toBeUndefined();
       expect(filterArg.status).toBeUndefined();
+      expect(filterArg.hasSale).toBeUndefined();
       expect(Array.isArray(result)).toBe(true);
     });
 
@@ -691,6 +692,18 @@ describe('AutomaticCampaignService', () => {
       expect(filterArg.endDate.toISOString()).toBe('2024-05-15T23:59:59.999Z');
       expect(filterArg.rfvClassification).toEqual(['campeao', 'fiel']);
       expect(filterArg.status).toEqual(['SENT']);
+    });
+
+    it.each([true, false])('forwards hasSale=%s', async (hasSale) => {
+      mockRepository.getCampaignMessages.mockResolvedValue({
+        data: [],
+        meta: { total: 0, page: 1, limit: 10, totalPages: 0 },
+      });
+
+      await service.getCampaignMessages('ac1', { hasSale } as any);
+
+      const [, filterArg] = mockRepository.getCampaignMessages.mock.calls[0];
+      expect(filterArg.hasSale).toBe(hasSale);
     });
 
     it('throws BadRequest when only startDate is provided', async () => {
