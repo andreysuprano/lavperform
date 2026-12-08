@@ -30,7 +30,6 @@ import {
   LuMessageSquare,
   LuPhone,
   LuShoppingBag,
-  LuShoppingCart,
   LuTag,
   LuX,
 } from 'react-icons/lu'
@@ -66,7 +65,7 @@ import {
   parseMessagesFiltersFromSearch,
   writeMessagesFiltersToSearch,
 } from './campaignMessagesFilters'
-import { MultiSelectFilter } from './MultiSelectFilter'
+import { MultiSelectFilter, type MultiSelectOption } from './MultiSelectFilter'
 
 const saleGlowAnimation = keyframes`
   0%, 100% {
@@ -212,15 +211,15 @@ const RFV_OPTIONS = clientTypesOptions.items.map((item) => ({
   label: item.label,
 }))
 
-const SALE_OPTIONS: Array<{ value: MessageSaleFilter; label: string }> = [
-  { value: 'with', label: 'Com venda' },
-  { value: 'without', label: 'Sem venda' },
-]
-
 const SALE_LABEL: Record<MessageSaleFilter, string> = {
-  with: 'Com venda',
+  with: 'Venda',
   without: 'Sem venda',
 }
+
+/** Opção "Venda" dentro do filtro de Status: liga o filtro de venda (só "com venda"). */
+const SALE_STATUS_OPTION = 'SALE'
+
+type StatusFilterValue = RecurringCampaignMessageStatus | typeof SALE_STATUS_OPTION
 
 const STATUS_ORDER: RecurringCampaignMessageStatus[] = [
   'PENDING',
@@ -239,6 +238,15 @@ const STATUS_OPTIONS = STATUS_ORDER.map((value) => {
     color: item?.color,
   }
 })
+
+const STATUS_FILTER_OPTIONS: MultiSelectOption<StatusFilterValue>[] = [
+  ...STATUS_OPTIONS,
+  {
+    value: SALE_STATUS_OPTION,
+    label: SALE_LABEL.with,
+    icon: <LuShoppingBag size={14} />,
+  },
+]
 
 const RFV_LABEL: Record<string, string> = Object.fromEntries(
   clientTypesOptions.items.map((item) => [item.value, item.label])
@@ -365,14 +373,22 @@ function CampaignMessagesSectionComponent({ campaignId, companyId }: Props) {
     [updateFilters]
   )
 
-  const handleStatusChange = useCallback(
-    (next: string[]) =>
-      updateFilters({ status: next as RecurringCampaignMessageStatus[] }),
-    [updateFilters]
+  const statusFilterValue = useMemo<StatusFilterValue[]>(
+    () =>
+      filters.sale.includes('with')
+        ? [...filters.status, SALE_STATUS_OPTION]
+        : filters.status,
+    [filters.sale, filters.status]
   )
 
-  const handleSaleChange = useCallback(
-    (next: string[]) => updateFilters({ sale: next as MessageSaleFilter[] }),
+  const handleStatusChange = useCallback(
+    (next: StatusFilterValue[]) =>
+      updateFilters({
+        status: next.filter(
+          (v): v is RecurringCampaignMessageStatus => v !== SALE_STATUS_OPTION
+        ),
+        sale: next.includes(SALE_STATUS_OPTION) ? ['with'] : [],
+      }),
     [updateFilters]
   )
 
@@ -421,7 +437,7 @@ function CampaignMessagesSectionComponent({ campaignId, companyId }: Props) {
     for (const value of filters.sale) {
       chips.push({
         id: `sale:${value}`,
-        label: `Venda: ${SALE_LABEL[value]}`,
+        label: `Status: ${SALE_LABEL[value]}`,
         onRemove: () =>
           updateFilters({ sale: filters.sale.filter((v) => v !== value) }),
       })
@@ -506,7 +522,7 @@ function CampaignMessagesSectionComponent({ campaignId, companyId }: Props) {
                 color="fg.muted"
                 fontSize="xs"
               >
-                Histórico dos disparos com filtros de período, RFV, status e venda
+                Histórico dos disparos com filtros de período, RFV e status
               </Text>
             </Stack>
           </HStack>
@@ -559,15 +575,8 @@ function CampaignMessagesSectionComponent({ campaignId, companyId }: Props) {
           <MultiSelectFilter
             label="Status"
             onChange={handleStatusChange}
-            options={STATUS_OPTIONS}
-            value={filters.status}
-          />
-          <MultiSelectFilter
-            icon={<LuShoppingCart size={14} />}
-            label="Venda"
-            onChange={handleSaleChange}
-            options={SALE_OPTIONS}
-            value={filters.sale}
+            options={STATUS_FILTER_OPTIONS}
+            value={statusFilterValue}
           />
           {!isDefault && (
             <Box
