@@ -44,6 +44,8 @@ export class AutomaticCampaignMapper {
             updatedAt: prismaCampaign.updatedAt,
             deletedAt: prismaCampaign.deletedAt,
             lastProcessedAt: prismaCampaign.lastProcessedAt,
+            sendTimeStart: prismaCampaign.sendTimeStart ?? null,
+            sendTimeEnd: prismaCampaign.sendTimeEnd ?? null,
             metaMessageTemplateId: (prismaCampaign as any).metaMessageTemplateId ?? null,
             metaTemplateVariableMappings: (prismaCampaign as any).metaTemplateVariableMappings ?? null,
             metaCategoryHoldAt: (prismaCampaign as any).metaCategoryHoldAt ?? null,
