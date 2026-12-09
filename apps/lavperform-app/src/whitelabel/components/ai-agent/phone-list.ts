@@ -9,8 +9,8 @@ function normalizePhone(raw: string): string | null {
   if (raw.trim().startsWith('+') && !digits.startsWith('55')) {
     return digits.length >= 8 && digits.length <= 15 ? digits : null
   }
-  const withCountry =
-    !digits.startsWith('55') && (digits.length === 10 || digits.length === 11) ? `55${digits}` : digits
+  // 10 ou 11 dígitos só podem ser DDD + número (com DDI seriam 12 ou 13), inclusive o DDD 55.
+  const withCountry = digits.length === 10 || digits.length === 11 ? `55${digits}` : digits
   return withCountry.startsWith('55') && (withCountry.length === 12 || withCountry.length === 13)
     ? withCountry
     : null
@@ -43,8 +43,17 @@ export const BLOCKED_PHONES_PAGE_SIZE = 50
 
 const onlyDigits = (value: string) => value.replace(/\D/g, '')
 
-/** Máscara de digitação com DDD: (11) 9999-9999 ou (11) 99999-9999. */
+/**
+ * Máscara de digitação com DDD: (11) 9999-9999 ou (11) 99999-9999.
+ * Número colado com "+55" perde o DDI e recebe a máscara; outro "+DDI" fica como foi digitado.
+ */
 export function maskBrPhone(value: string): string {
+  if (value.trim().startsWith('+')) {
+    const international = onlyDigits(value)
+    // trimStart: o espaço digitado entre os blocos do número estrangeiro precisa ficar.
+    if (!international.startsWith('55') || international.length <= 2) return value.trimStart()
+    return maskBrPhone(international.slice(2))
+  }
   const digits = onlyDigits(value).slice(0, 11)
   if (!digits) return ''
   if (digits.length <= 2) return `(${digits}`

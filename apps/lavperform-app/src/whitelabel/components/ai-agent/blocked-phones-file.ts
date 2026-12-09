@@ -3,7 +3,12 @@ import Papa from 'papaparse'
 export const BLOCKED_PHONES_ACCEPT =
   '.csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
-const PHONE_HEADERS = ['telefone', 'celular', 'whatsapp', 'fone', 'phone']
+/** Começo de palavra que indica celular (preferido numa lista de WhatsApp). */
+const MOBILE_PREFIXES = ['cel', 'whats', 'zap', 'wpp']
+/** Começo de palavra que indica qualquer telefone. */
+const PHONE_PREFIXES = ['tel', 'fone', 'phone', 'contato']
+
+const UNREADABLE_FILE = 'Não foi possível ler o arquivo. Confira se é um .csv ou .xlsx válido.'
 
 function cellText(value: unknown): string {
   if (value === null || value === undefined) return ''
@@ -25,10 +30,16 @@ function normalizeHeader(value: unknown): string {
  * Assim CPF e outros números de outras colunas não entram como telefone.
  */
 export function phoneCellsFromRows(rows: unknown[][]): string[] {
-  const header = (rows[0] ?? []).map(normalizeHeader)
-  const phoneColumn = header.findIndex((name) =>
-    PHONE_HEADERS.some((keyword) => name.includes(keyword)),
+  // Compara pelo começo de cada palavra: "Cel." e "Tel" contam, "Cancelado" não.
+  const headerWords = (rows[0] ?? []).map((cell) =>
+    normalizeHeader(cell).split(/[^a-z0-9]+/).filter(Boolean),
   )
+  const columnWith = (prefixes: string[]) =>
+    headerWords.findIndex((words) =>
+      words.some((word) => prefixes.some((prefix) => word.startsWith(prefix))),
+    )
+  const mobileColumn = columnWith(MOBILE_PREFIXES)
+  const phoneColumn = mobileColumn === -1 ? columnWith(PHONE_PREFIXES) : mobileColumn
   const column = phoneColumn === -1 ? 0 : phoneColumn
   const dataRows = phoneColumn === -1 ? rows : rows.slice(1)
   return dataRows.map((row) => cellText(row?.[column])).filter((cell) => cell !== '')
@@ -43,7 +54,12 @@ export async function readPhoneCells(file: File): Promise<string[]> {
   }
   if (name.endsWith('.xlsx')) {
     const { readSheet } = await import('read-excel-file/browser')
-    return phoneCellsFromRows(await readSheet(file))
+    try {
+      return phoneCellsFromRows(await readSheet(file))
+    } catch {
+      // A biblioteca responde em inglês; quem usa a tela vê a mensagem em português.
+      throw new Error(UNREADABLE_FILE)
+    }
   }
   throw new Error('Formato não suportado. Envie um arquivo .csv ou .xlsx.')
 }

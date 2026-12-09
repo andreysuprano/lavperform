@@ -49,6 +49,24 @@ describe('maskBrPhone', () => {
     expect(maskBrPhone('1133334444')).toBe('(11) 3333-4444')
     expect(maskBrPhone('119')).toBe('(11) 9')
   })
+
+  it('número colado com +55 perde o DDI e recebe a máscara', () => {
+    expect(maskBrPhone('+55 11 99999-8888')).toBe('(11) 99999-8888')
+  })
+
+  it('número estrangeiro com + fica como foi digitado', () => {
+    expect(maskBrPhone('+1 415 555 1234')).toBe('+1 415 555 1234')
+    expect(maskBrPhone('+5')).toBe('+5')
+  })
+})
+
+describe('DDD 55', () => {
+  it('aceita número com DDD 55 sem o DDI', () => {
+    expect(normalizePhoneList('(55) 99999-8888, (55) 3222-1111').phones).toEqual([
+      '5555999998888',
+      '555532221111',
+    ])
+  })
 })
 
 describe('normalizePhoneList', () => {

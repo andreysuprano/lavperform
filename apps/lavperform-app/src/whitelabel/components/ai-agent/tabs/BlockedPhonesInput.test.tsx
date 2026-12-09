@@ -69,6 +69,38 @@ describe('BlockedPhonesInput', () => {
     expect(screen.getByText('+55 (11) 99999-8888 já está na lista.')).toBeInTheDocument()
   })
 
+  it('aceita número colado com +55', () => {
+    const { onChange } = renderInput([])
+    fireEvent.change(phoneField(), { target: { value: '+55 11 99999-8888' } })
+    fireEvent.keyDown(phoneField(), { key: 'Enter' })
+    expect(onChange).toHaveBeenCalledWith(['5511999998888'])
+  })
+
+  it('guarda número estrangeiro colado com +', () => {
+    const { onChange } = renderInput([])
+    fireEvent.change(phoneField(), { target: { value: '+1 415 555 1234' } })
+    fireEvent.keyDown(phoneField(), { key: 'Enter' })
+    expect(onChange).toHaveBeenCalledWith(['14155551234'])
+  })
+
+  it('apaga o resumo quando a lista é recarregada de fora (depois de salvar)', async () => {
+    readPhoneCells.mockResolvedValueOnce(['41988887777'])
+    const { rerender } = render(
+      <Provider>
+        <BlockedPhonesInput onChange={() => {}} values={['5511999998888']} />
+      </Provider>,
+    )
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    fireEvent.change(input, { target: { files: [new File(['x'], 'lista.csv')] } })
+    expect(await screen.findByText(/Clique em Salvar filtros/)).toBeInTheDocument()
+    rerender(
+      <Provider>
+        <BlockedPhonesInput onChange={() => {}} values={['5511999998888', '5541988887777']} />
+      </Provider>,
+    )
+    expect(screen.queryByText(/Clique em Salvar filtros/)).not.toBeInTheDocument()
+  })
+
   it('recusa número inválido', () => {
     const { onChange } = renderInput([])
     fireEvent.change(phoneField(), { target: { value: '1234' } })

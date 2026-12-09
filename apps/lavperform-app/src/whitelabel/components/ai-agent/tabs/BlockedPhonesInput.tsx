@@ -8,7 +8,7 @@ import {
   Stack,
   Text,
 } from '@chakra-ui/react'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   RiArrowLeftSLine,
   RiArrowRightSLine,
@@ -67,6 +67,20 @@ export function BlockedPhonesInput({ values, onChange, labelledBy }: BlockedPhon
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
   const fileRef = useRef<HTMLInputElement>(null)
+  const emitted = useRef<string[] | null>(null)
+
+  /** Toda mudança feita aqui passa por emit, para distinguir de uma lista recarregada de fora. */
+  const emit = (next: string[]) => {
+    emitted.current = next
+    onChange(next)
+  }
+
+  // Lista trocada de fora (salvou, trocou de agente): o resumo e o erro anteriores não valem mais.
+  useEffect(() => {
+    if (values === emitted.current) return
+    setFeedback(null)
+    setError(null)
+  }, [values])
 
   const matches = useMemo(() => searchBlockedPhones(values, query), [values, query])
   const totalPages = Math.max(1, Math.ceil(matches.length / BLOCKED_PHONES_PAGE_SIZE))
@@ -99,7 +113,7 @@ export function BlockedPhonesInput({ values, onChange, labelledBy }: BlockedPhon
       setError(`A lista aceita até ${MAX_BLOCKED_PHONES} números.`)
       return
     }
-    onChange([...values, phone])
+    emit([...values, phone])
     showNewest()
     setText('')
     setError(null)
@@ -130,7 +144,7 @@ export function BlockedPhonesInput({ values, onChange, labelledBy }: BlockedPhon
       return
     }
     if (result.added.length > 0) {
-      onChange([...values, ...result.added])
+      emit([...values, ...result.added])
       showNewest()
     }
     setFeedback({
@@ -268,7 +282,7 @@ export function BlockedPhonesInput({ values, onChange, labelledBy }: BlockedPhon
                         aria-label={`Remover ${label}`}
                         borderRadius="full"
                         onClick={() => {
-                          onChange(values.filter((value) => value !== phone))
+                          emit(values.filter((value) => value !== phone))
                           setFeedback(null)
                         }}
                         size="2xs"

@@ -1,3 +1,4 @@
+import { readSheet } from 'read-excel-file/browser'
 import { describe, expect, it, vi } from 'vitest'
 
 import { phoneCellsFromRows, readPhoneCells } from './blocked-phones-file'
@@ -22,6 +23,33 @@ describe('phoneCellsFromRows', () => {
       '11999998888',
     ])
     expect(phoneCellsFromRows([['Nº', 'TELEFÔNE'], ['1', '11999998888']])).toEqual(['11999998888'])
+  })
+
+  it('reconhece nomes curtos de coluna e ignora o CPF', () => {
+    expect(phoneCellsFromRows([['CPF', 'Cel.'], ['12345678901', '11999998888']])).toEqual([
+      '11999998888',
+    ])
+    expect(phoneCellsFromRows([['CPF', 'Tel'], ['12345678901', '11999998888']])).toEqual([
+      '11999998888',
+    ])
+    expect(phoneCellsFromRows([['CPF', 'Zap'], ['12345678901', '11999998888']])).toEqual([
+      '11999998888',
+    ])
+  })
+
+  it('não confunde palavras que só contêm as letras (Cancelado)', () => {
+    expect(
+      phoneCellsFromRows([['Cancelado', 'Telefone'], ['sim', '11999998888']]),
+    ).toEqual(['11999998888'])
+  })
+
+  it('prefere celular ou whatsapp a telefone fixo', () => {
+    expect(
+      phoneCellsFromRows([
+        ['Telefone fixo', 'Celular'],
+        ['1133334444', '11999998888'],
+      ]),
+    ).toEqual(['11999998888'])
   })
 
   it('sem cabeçalho conhecido lê só a primeira coluna, inclusive a primeira linha', () => {
@@ -51,6 +79,13 @@ describe('readPhoneCells', () => {
   it('lê .xlsx pela biblioteca', async () => {
     const file = new File(['x'], 'Lista.XLSX')
     await expect(readPhoneCells(file)).resolves.toEqual(['11999998888'])
+  })
+
+  it('troca o erro da biblioteca por uma mensagem em português', async () => {
+    vi.mocked(readSheet).mockRejectedValueOnce(new Error('Invalid spreadsheet: no workbook'))
+    await expect(readPhoneCells(new File(['x'], 'lista.xlsx'))).rejects.toThrow(
+      'Não foi possível ler o arquivo. Confira se é um .csv ou .xlsx válido.',
+    )
   })
 
   it('recusa outra extensão', async () => {
