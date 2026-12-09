@@ -8,13 +8,13 @@ import {
   Switch,
   Text,
 } from '@chakra-ui/react'
-import { memo, useEffect, useState } from 'react'
+import { memo, useEffect } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 
 import { useUpdateAIAgentFilterConfig } from '@/whitelabel/hooks'
 import type { AIAgent } from '@/whitelabel/types'
 
-import { formatPhone, normalizePhoneList } from '../phone-list'
+import { BlockedPhonesInput } from './BlockedPhonesInput'
 import { TagsInput } from './TagsInput'
 
 interface FilterFormData {
@@ -90,7 +90,6 @@ function FiltersTabBase({ agent }: FiltersTabProps) {
   }, [agent, form])
 
   const triggerEnabled = form.watch('triggerEnabled')
-  const [invalidBlocked, setInvalidBlocked] = useState<string[]>([])
 
   const handleSave = async () => {
     const values = form.getValues()
@@ -144,27 +143,20 @@ function FiltersTabBase({ agent }: FiltersTabProps) {
             control={form.control}
             name="blockedPhones"
             render={({ field }) => (
-              <Field.Root invalid={invalidBlocked.length > 0}>
-                <Field.Label>Telefones bloqueados</Field.Label>
-                <TagsInput
-                  value={field.value.map(formatPhone)}
-                  onChange={(tags) => {
-                    const { phones, invalid } = normalizePhoneList(tags)
-                    setInvalidBlocked(invalid)
-                    field.onChange(phones)
-                  }}
-                  placeholder="Adicione um número com DDD e pressione Enter (vazio = nenhum)"
+              <Stack gap={1.5}>
+                <Text fontSize="sm" fontWeight="medium" id="blocked-phones-label">
+                  Telefones bloqueados
+                </Text>
+                <Text color="fg.muted" fontSize="xs">
+                  O agente não responde nada a esses números, nem a saudação. Adicione um
+                  número com DDD ou importe um arquivo .csv ou .xlsx com a coluna de telefone.
+                </Text>
+                <BlockedPhonesInput
+                  labelledBy="blocked-phones-label"
+                  onChange={field.onChange}
+                  values={field.value}
                 />
-                {invalidBlocked.length > 0 ? (
-                  <Field.ErrorText>
-                    Número inválido: {invalidBlocked.join(', ')}. Informe DDD e número.
-                  </Field.ErrorText>
-                ) : (
-                  <Field.HelperText>
-                    O agente não responde nada a esses números, nem a saudação.
-                  </Field.HelperText>
-                )}
-              </Field.Root>
+              </Stack>
             )}
           />
 

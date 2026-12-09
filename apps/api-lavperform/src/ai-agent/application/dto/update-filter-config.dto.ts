@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsArray, IsBoolean, IsOptional, IsString } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsOptional, IsString } from 'class-validator';
 
 export class UpdateFilterConfigDto {
   @ApiPropertyOptional({ type: [String], description: 'Telefones permitidos (sem +). Vazio = aceita qualquer número.' })
@@ -16,9 +16,11 @@ export class UpdateFilterConfigDto {
 
   @ApiPropertyOptional({
     type: [String],
-    description: 'Telefones bloqueados: o agente não responde nada a eles. Cada número é padronizado com DDI.',
+    description:
+      'Telefones bloqueados: o agente não responde nada a eles. Cada número é padronizado com DDI. Até 2000 números.',
   })
   @IsArray()
+  @ArrayMaxSize(2000)
   @IsString({ each: true })
   @IsOptional()
   blockedPhones?: string[];

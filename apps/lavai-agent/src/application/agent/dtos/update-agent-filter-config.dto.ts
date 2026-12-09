@@ -1,5 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
   IsArray,
   IsBoolean,
   IsOptional,
@@ -38,9 +39,10 @@ export class UpdateAgentFilterConfigDto {
     example: ['5541999990001', '(11) 98888-7777'],
     description:
       'Telefones bloqueados. O agente não responde nada a eles, nem a saudação. ' +
-      'Cada número é padronizado para dígitos com DDI (55 quando brasileiro). Vazio = ninguém bloqueado.',
+      'Cada número é padronizado para dígitos com DDI (55 quando brasileiro). Vazio = ninguém bloqueado. Até 2000 números.',
   })
   @IsArray()
+  @ArrayMaxSize(2000)
   @IsString({ each: true })
   @IsOptional()
   blockedPhones?: string[];
