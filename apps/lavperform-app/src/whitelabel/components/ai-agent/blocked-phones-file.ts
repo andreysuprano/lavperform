@@ -12,9 +12,9 @@ function cellText(value: unknown): string {
 
 function normalizeHeader(value: unknown): string {
   return cellText(value)
-    .replace(/^﻿/, '')
+    .replace(/^\uFEFF/, '')
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
 }
 

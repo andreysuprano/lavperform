@@ -42,7 +42,7 @@ describe('phoneCellsFromRows', () => {
 
 describe('readPhoneCells', () => {
   it('lê CSV do Excel pt-BR com ponto e vírgula e BOM', async () => {
-    const file = new File(['﻿Nome;Celular\r\nAna;(11) 99999-8888\r\n'], 'lista.csv', {
+    const file = new File(['\uFEFFNome;Celular\r\nAna;(11) 99999-8888\r\n'], 'lista.csv', {
       type: 'text/csv',
     })
     await expect(readPhoneCells(file)).resolves.toEqual(['(11) 99999-8888'])
