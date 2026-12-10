@@ -221,22 +221,29 @@ function CompanyIntegrationForm({
       trigger={
         <Card.Root
           _hover={{ bg: 'bg.muted', cursor: 'pointer' }}
+          h="full"
           w="full"
         >
           <Card.Body
             alignItems="center"
             as={Flex}
             flexDirection="row"
-            gap={2}
+            gap={4}
+            p={4}
           >
             <LazyImage
               alt={name}
-              boxSize="36px"
+              bg="white"
+              borderRadius="md"
+              boxSize={{ base: '64px', xl: '80px' }}
+              flexShrink={0}
+              objectFit="contain"
               src={logo || images.logoIcon}
             />
             <Stack
               flex={1}
               gap={0}
+              minW={0}
             >
               <Card.Title fontWeight="medium">{name}</Card.Title>
               {session?.status === 'NEEDS_REAUTH' && (
