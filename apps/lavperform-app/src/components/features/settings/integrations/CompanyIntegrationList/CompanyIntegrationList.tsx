@@ -8,6 +8,7 @@ import {
   OpenApiIntegrationSection,
   SocialConnectionsSection,
 } from '@/components'
+import { ExtensionInstallSection } from '@/components/features/settings/integrations/ExtensionInstallSection/ExtensionInstallSection'
 import { useAuth } from '@/context/AuthContext'
 import { integrationService } from '@/services'
 import type { CompanyIntegration } from '@/types'
@@ -42,6 +43,7 @@ export const CompanyIntegrationList = () => {
 
   return (
     <Stack gap={4}>
+      <ExtensionInstallSection />
       <SocialConnectionsSection />
       <Text
         color="fg.muted"
