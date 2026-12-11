@@ -5,6 +5,7 @@ export interface IntegrationSessionView {
 }
 
 export interface DigitalMenuIntegration {
+  active?: boolean
   merchantId?: string
   apiKey?: string
   apiSecret?: string
