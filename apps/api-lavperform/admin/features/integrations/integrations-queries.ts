@@ -18,6 +18,22 @@ import {
   updateCompanyIntegration,
 } from "./integrations-api"
 import type { ImportHistoryInput } from "./schemas"
+import type { CompanyIntegration, IntegrationPartner } from "./types"
+
+const compareNames = (a = "", b = "") =>
+  a.localeCompare(b, "pt-BR", { sensitivity: "base" })
+
+/** Parceiros sempre em ordem alfabética, em qualquer lista do admin. */
+function sortPartners(partners: IntegrationPartner[]) {
+  return [...partners].sort((a, b) => compareNames(a.name, b.name))
+}
+
+/** Integrações da empresa em ordem alfabética pelo nome do parceiro. */
+function sortCompanyIntegrations(integrations: CompanyIntegration[]) {
+  return [...integrations].sort((a, b) =>
+    compareNames(a.partner?.name, b.partner?.name)
+  )
+}
 
 export const integrationKeys = {
   all: ["integrations"] as const,
@@ -49,6 +65,7 @@ export function useIntegrationPartners() {
   return useQuery({
     queryKey: integrationKeys.partners(),
     queryFn: listIntegrationPartners,
+    select: sortPartners,
     staleTime: 5 * 60 * 1000,
   })
 }
@@ -62,6 +79,7 @@ export function useCompanyIntegrations(
       ? integrationKeys.companyList(companyId, revealSecrets)
       : integrationKeys.companyList("__none__"),
     queryFn: () => listCompanyIntegrations(companyId as string, revealSecrets),
+    select: sortCompanyIntegrations,
     enabled: Boolean(companyId),
   })
 }

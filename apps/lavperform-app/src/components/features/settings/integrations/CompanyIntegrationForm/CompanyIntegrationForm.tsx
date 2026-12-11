@@ -1,5 +1,6 @@
 import {
   Alert,
+  Badge,
   Button,
   Card,
   Clipboard,
@@ -50,6 +51,7 @@ function formatSessionDate(value: string) {
 
 function CompanyIntegrationForm({
   name,
+  active = false,
   logo,
   partnerId,
   webhook,
@@ -109,6 +111,8 @@ function CompanyIntegrationForm({
   const [historyStart, setHistoryStart] = useState(() => dateOnly(90))
   const [historyEnd, setHistoryEnd] = useState(() => dateOnly(0))
   const [importingHistory, setImportingHistory] = useState(false)
+  const needsReauth = session?.status === 'NEEDS_REAUTH'
+  const statusPalette = active ? (needsReauth ? 'orange' : 'green') : undefined
 
   const importHistory = async () => {
     if (!selectedCompany || (slug !== 'MAXLAV' && slug !== 'LAUNDRYKIT')) return
@@ -221,6 +225,7 @@ function CompanyIntegrationForm({
       trigger={
         <Card.Root
           _hover={{ bg: 'bg.muted', cursor: 'pointer' }}
+          borderColor={statusPalette ? `${statusPalette}.emphasized` : undefined}
           h="full"
           w="full"
         >
@@ -263,6 +268,16 @@ function CompanyIntegrationForm({
                 </Text>
               )}
             </Stack>
+            {statusPalette && (
+              <Badge
+                colorPalette={statusPalette}
+                flexShrink={0}
+                size="md"
+                variant="subtle"
+              >
+                {needsReauth ? 'Reconectar' : 'Ativa'}
+              </Badge>
+            )}
             <FaChevronRight
               color="gray"
               size={20}

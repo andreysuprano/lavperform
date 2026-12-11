@@ -2,13 +2,16 @@ import {
   Box,
   Button,
   Card,
-  HStack,
+  Circle,
+  Flex,
   Icon,
   Link,
+  SimpleGrid,
+  Stack,
   Text,
-  VStack,
 } from '@chakra-ui/react'
 import { memo } from 'react'
+import { LuExternalLink, LuKeyRound } from 'react-icons/lu'
 
 import { useWhiteLabel } from '@/config'
 import { OPEN_API_DOCS } from '@/utils/constants/appMenuLinks'
@@ -17,106 +20,159 @@ type Props = {
   onCtaClick?: () => void
 }
 
+const STEPS = [
+  {
+    title: 'Pegue sua chave',
+    description: 'Copie o código da loja e o token de acesso.',
+  },
+  {
+    title: 'Envie ao seu sistema',
+    description: 'Repasse a chave e a documentação para o suporte dele.',
+  },
+  {
+    title: 'Pronto',
+    description: 'Pedidos e clientes chegam aqui automaticamente.',
+  },
+]
+
 function OpenApiDocsCardBase({ onCtaClick }: Props) {
   const { colors, colorPalette } = useWhiteLabel()
-  const { icon, label, description, ctaLabel, href } = OPEN_API_DOCS
+  const { icon, href } = OPEN_API_DOCS
 
   return (
     <Card.Root
       overflow="hidden"
-      position="relative"
       style={{
-        background: '#000',
-        border: `1px solid ${colors.primary}40`,
+        backgroundImage: `linear-gradient(135deg, ${colors.primary}14 0%, transparent 55%)`,
       }}
+      variant="outline"
       w="full"
     >
-      <Card.Body px={{ base: 4, md: 6 }} py={4}>
-        <HStack
-          align="center"
-          gap={4}
+      <Card.Body
+        gap={6}
+        p={{ base: 5, md: 6 }}
+      >
+        <Flex
+          align={{ base: 'flex-start', lg: 'center' }}
+          direction={{ base: 'column', lg: 'row' }}
+          gap={5}
           justify="space-between"
-          wrap="wrap"
         >
-          <HStack
-            flex={1}
-            gap={3}
-            minW={{ base: 'full', md: 'auto' }}
+          <Flex
+            align="flex-start"
+            gap={4}
           >
             <Box
-              borderRadius="lg"
+              borderRadius="xl"
               flexShrink={0}
               lineHeight={0}
-              p={2.5}
-              style={{
-                background: `${colors.primary}25`,
-                border: `1px solid ${colors.primary}40`,
-              }}
+              p={3}
+              style={{ background: `${colors.primary}1f` }}
             >
               <Icon
                 as={icon}
-                color={colors.primary}
-                size="md"
+                boxSize={6}
+                style={{ color: colors.primary }}
               />
             </Box>
-            <VStack
-              align="flex-start"
-              gap={0.5}
-            >
+            <Stack gap={1}>
               <Text
-                color="white"
-                fontSize={{ base: 'md', md: 'lg' }}
+                color="fg.muted"
+                fontSize="sm"
+                fontWeight="medium"
+              >
+                Seu sistema não está na lista?
+              </Text>
+              <Text
+                fontSize={{ base: 'lg', md: 'xl' }}
                 fontWeight="bold"
                 lineHeight="short"
               >
-                {label}
+                Conecte pela nossa API Aberta
               </Text>
               <Text
-                color="whiteAlpha.700"
-                fontSize={{ base: 'sm', md: 'md' }}
-                lineHeight="short"
+                color="fg.muted"
+                maxW="2xl"
               >
-                {description}
+                Qualquer sistema pode enviar pedidos e clientes para cá. Basta
+                seguir os três passos abaixo.
               </Text>
-            </VStack>
-          </HStack>
+            </Stack>
+          </Flex>
 
-          <Button
-            colorPalette={colorPalette}
+          <Flex
             flexShrink={0}
-            size={{ base: 'sm', md: 'md' }}
-            transition="opacity 0.2s ease, transform 0.2s ease"
-            variant="solid"
-            w={{ base: 'full', md: 'auto' }}
-            _hover={{
-              opacity: 0.9,
-              transform: 'scale(1.02)',
-            }}
-            {...(onCtaClick
-              ? {
-                  onClick: onCtaClick,
-                  type: 'button' as const,
-                }
-              : {
-                  asChild: true,
-                })}
+            gap={3}
+            w={{ base: 'full', lg: 'auto' }}
+            wrap="wrap"
           >
-            {onCtaClick ? (
-              ctaLabel
-            ) : (
+            {onCtaClick && (
+              <Button
+                colorPalette={colorPalette}
+                flex={{ base: 1, lg: 'none' }}
+                onClick={onCtaClick}
+                type="button"
+              >
+                <LuKeyRound />
+                Pegar minha chave
+              </Button>
+            )}
+            <Button
+              asChild
+              flex={{ base: 1, lg: 'none' }}
+              variant="outline"
+            >
               <Link
-                aria-label="Acessar a documentação da API Aberta"
+                _hover={{ textDecoration: 'none' }}
                 href={href}
                 rel="noopener noreferrer"
                 target="_blank"
                 textDecoration="none"
-                _hover={{ textDecoration: 'none' }}
               >
-                {ctaLabel}
+                Ver documentação
+                <LuExternalLink />
               </Link>
-            )}
-          </Button>
-        </HStack>
+            </Button>
+          </Flex>
+        </Flex>
+
+        <SimpleGrid
+          columns={{ base: 1, md: 3 }}
+          gap={3}
+        >
+          {STEPS.map((step, index) => (
+            <Flex
+              align="flex-start"
+              bg="bg.panel"
+              borderColor="border.muted"
+              borderRadius="lg"
+              borderWidth="1px"
+              gap={3}
+              key={step.title}
+              p={4}
+            >
+              <Circle
+                color="white"
+                flexShrink={0}
+                fontSize="sm"
+                fontWeight="bold"
+                size={7}
+                style={{ background: colors.primary }}
+              >
+                {index + 1}
+              </Circle>
+              <Stack gap={0.5}>
+                <Text fontWeight="semibold">{step.title}</Text>
+                <Text
+                  color="fg.muted"
+                  fontSize="sm"
+                >
+                  {step.description}
+                </Text>
+              </Stack>
+            </Flex>
+          ))}
+        </SimpleGrid>
       </Card.Body>
     </Card.Root>
   )

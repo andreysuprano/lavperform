@@ -1,5 +1,5 @@
 import { SimpleGrid, Stack, Text } from '@chakra-ui/react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import {
   CompanyIntegrationForm,
@@ -13,6 +13,13 @@ import { useAuth } from '@/context/AuthContext'
 import { integrationService } from '@/services'
 import type { CompanyIntegration } from '@/types'
 import { logger } from '@/utils/logger'
+
+// Conexões com redes sociais e Google ficam ocultas por enquanto: o recurso
+// volta numa próxima versão. Basta trocar para true para exibir de novo.
+const SHOW_SOCIAL_CONNECTIONS = false
+
+const byName = (a: CompanyIntegration, b: CompanyIntegration) =>
+  a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' })
 
 export const CompanyIntegrationList = () => {
   const [integrations, setIntegrations] = useState<CompanyIntegration[]>([])
@@ -39,12 +46,17 @@ export const CompanyIntegrationList = () => {
     fetchIntegrations()
   }, [fetchIntegrations])
 
+  const sortedIntegrations = useMemo(
+    () => [...integrations].sort(byName),
+    [integrations]
+  )
+
   if (!selectedCompany) return null
 
   return (
     <Stack gap={4}>
       <ExtensionInstallSection />
-      <SocialConnectionsSection />
+      {SHOW_SOCIAL_CONNECTIONS && <SocialConnectionsSection />}
       <Text
         color="fg.muted"
         fontSize="sm"
@@ -52,7 +64,6 @@ export const CompanyIntegrationList = () => {
       >
         Sistemas da lavanderia
       </Text>
-      <OpenApiIntegrationSection />
 
       {loading ? (
         <LoadingState />
@@ -66,11 +77,14 @@ export const CompanyIntegrationList = () => {
           columns={{ base: 1, md: 2, lg: 3, '2xl': 4 }}
           gap={4}
         >
-          {integrations.map((integration) => {
+          {sortedIntegrations.map((integration) => {
             const defaultIntegration = integration.digitalMenuIntegrations[0]
 
             return (
               <CompanyIntegrationForm
+                active={
+                  !!defaultIntegration && defaultIntegration.active !== false
+                }
                 apiPassword={defaultIntegration?.password}
                 apiSecret={defaultIntegration?.apiSecret}
                 codigoLoja={defaultIntegration?.merchantId}
@@ -95,6 +109,8 @@ export const CompanyIntegrationList = () => {
           })}
         </SimpleGrid>
       )}
+
+      <OpenApiIntegrationSection />
     </Stack>
   )
 }
