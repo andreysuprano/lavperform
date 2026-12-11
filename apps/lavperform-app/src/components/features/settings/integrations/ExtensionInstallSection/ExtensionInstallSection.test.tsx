@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { Provider } from '@/components'
@@ -10,7 +10,7 @@ describe('extensão na tela de integrações', () => {
     cleanup()
   })
 
-  it('mostra o download, a instalação no Chrome e o login', () => {
+  it('mostra o card compacto com o download', () => {
     render(
       <Provider>
         <ExtensionInstallSection />
@@ -22,12 +22,27 @@ describe('extensão na tela de integrações', () => {
     ).toBeTruthy()
     const download = screen.getByRole('link', { name: 'Baixar extensão (.zip)' })
     expect(download.getAttribute('href')).toBe('/downloads/lavperform-extensao.zip')
-    expect(screen.getByText(/Modo do desenvolvedor/)).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Entrar na extensão' })).toBeTruthy()
-    expect(screen.getByText(/mesmo e-mail e a mesma senha/)).toBeTruthy()
-    expect(screen.getByText(/Escolha a loja/)).toBeTruthy()
+    expect(screen.queryByText(/Modo do desenvolvedor/)).toBeNull()
     expect(screen.queryByText(/Redes sociais e Google/)).toBeNull()
     expect(screen.queryByText(/Meta/)).toBeNull()
     expect(screen.queryByText(/Google Meu Negócio/)).toBeNull()
+  })
+
+  it('abre o passo a passo de instalação e login', async () => {
+    render(
+      <Provider>
+        <ExtensionInstallSection />
+      </Provider>
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver passo a passo' }))
+
+    expect(await screen.findByText(/Modo do desenvolvedor/)).toBeTruthy()
+    expect(
+      screen.getByRole('heading', { name: 'Como instalar no Google Chrome' })
+    ).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Entrar na extensão' })).toBeTruthy()
+    expect(screen.getByText(/mesmo e-mail e a mesma senha/)).toBeTruthy()
+    expect(screen.getByText(/Escolha a loja/)).toBeTruthy()
   })
 })
