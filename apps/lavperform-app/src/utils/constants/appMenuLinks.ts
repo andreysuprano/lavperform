@@ -259,7 +259,7 @@ export const OPEN_API_DOCS = {
   description: 'Integre com os sistemas que você já usa!',
   ctaLabel: 'Acessar a documentação',
   icon: LuPlug,
-  href: 'https://docs.foodcrm.com.br',
+  href: 'https://integracao.lavperform.cloud/api',
 }
 
 // Itens de admin separados para facilitar adição condicional
