@@ -39,10 +39,12 @@ const installSteps: ReactNode[] = [
 const loginSteps: ReactNode[] = [
   <>Clique no ícone da Lavperform na barra do Chrome.</>,
   <>Entre com o mesmo e-mail e a mesma senha que você usa aqui.</>,
-  <>Escolha a loja. As vendas lidas no sistema aberto vão para essa conta.</>,
   <>
-    Abra o sistema da lavanderia, atualize a página e use{' '}
-    <b>Enviar agora</b>.
+    Escolha a loja que vai receber as vendas. A chave é buscada sozinha.
+  </>,
+  <>
+    Escolha Linvo, SisLav, VM Pay ou Laundry Kit. Abra esse sistema, já
+    logado, e use <b>Enviar agora</b>. O endereço é fixo.
   </>,
 ]
 
@@ -145,8 +147,8 @@ export function ExtensionInstallSection() {
                 color="fg.muted"
                 fontSize="sm"
               >
-                Envia as vendas do sistema da lavanderia para cá, direto do
-                navegador. Uma instalação serve para todos os sistemas.
+                Envia as vendas da Linvo, SisLav, VM Pay e Laundry Kit para
+                cá, direto do navegador. O endereço de cada sistema é fixo.
               </Text>
             </Stack>
           </Flex>
@@ -194,8 +196,9 @@ export function ExtensionInstallSection() {
             color="fg.muted"
             fontSize="xs"
           >
-            Hoje a extensão lê a Linvo (MAX LAV). Os outros sistemas entram
-            nesta mesma instalação.
+            Abra o sistema já logado e deixe a aba aberta. No VM Pay, se a
+            venda não sair, deixe a tela Chaves de Operador visível para a
+            extensão copiar o token.
           </Text>
         </Card.Body>
       </Card.Root>
@@ -243,9 +246,8 @@ export function ExtensionInstallSection() {
               <Alert.Content>
                 <Alert.Title>A loja está sem API key?</Alert.Title>
                 <Alert.Description>
-                  Gere o token da API Aberta nesta mesma página. O endereço da
-                  API já vem preenchido. Só altere se a sua Lavperform usar
-                  outro.
+                  Gere o token da API Aberta nesta mesma página. Não é preciso
+                  colar a chave na extensão.
                 </Alert.Description>
               </Alert.Content>
             </Alert.Root>
