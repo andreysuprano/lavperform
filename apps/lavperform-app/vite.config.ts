@@ -81,6 +81,8 @@ export default defineConfig(({ mode }) => {
         workbox: {
           // Cacheia os arquivos estáticos do seu projeto (HTML, JS, CSS, assets)
           globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+          // O clique no zip é navegação. Sem isto o service worker devolve o index.html.
+          navigateFallbackDenylist: [/^\/downloads\//],
         },
       }),
     ],
