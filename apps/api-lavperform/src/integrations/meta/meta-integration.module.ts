@@ -16,10 +16,17 @@ import { MetaTemplateCategoryHoldService } from './application/meta-template-cat
 import { MetaPaymentIssueService } from './application/meta-payment-issue.service';
 import { MetaMessageStatusService } from './application/meta-message-status.service';
 import { MetaWebhookController } from './presentation/meta-webhook.controller';
+import { MetaAccessIssueService } from './application/meta-access-issue.service';
+import { MetaAccessCheckTasks } from './crons/meta-access-check.tasks';
+import { workerProviders } from '../../common/queue/worker-runtime.config';
 
 @Module({
   imports: [
-    HttpModule,
+    HttpModule.register({
+      timeout: 120_000,
+      maxBodyLength: Infinity,
+      maxContentLength: Infinity,
+    }),
     PrismaModule,
     BullModule.registerQueue({
       name: QUEUE_NAMES.AUTOMATIC_CAMPAIGNS_ENGINE,
@@ -37,10 +44,11 @@ import { MetaWebhookController } from './presentation/meta-webhook.controller';
     MetaTemplatesClient,
     MetaMessagingService,
     MetaTemplatesService,
-    MetaTemplatesSyncTasks,
     MetaTemplateCategoryHoldService,
     MetaPaymentIssueService,
+    MetaAccessIssueService,
     MetaMessageStatusService,
+    ...workerProviders(MetaTemplatesSyncTasks, MetaAccessCheckTasks),
   ],
   exports: [
     MetaIntegrationService,

@@ -2,6 +2,12 @@ import { Injectable, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { AxiosError } from 'axios';
 import { firstValueFrom } from 'rxjs';
+import { META_MEDIA_HTTP_TIMEOUT_MS } from '../utils/meta-media.constants';
+import {
+  assertMediaWithinMetaLimit,
+  buildSafeMediaFileName,
+  resolveMediaContentType,
+} from '../utils/meta-media.utils';
 
 export interface MetaMessageContact {
   input: string;
@@ -123,26 +129,22 @@ export class MetaMessagingClient {
     const { data: imageData, headers: imageHeaders } = await firstValueFrom(
       this.httpService.get<ArrayBuffer>(imageUrl, {
         responseType: 'arraybuffer',
+        timeout: META_MEDIA_HTTP_TIMEOUT_MS,
       }),
     );
 
     const fileBytes = Buffer.from(imageData);
-    // Mesma estratégia do Resumable Upload: confiamos primeiro nos magic
-    // bytes do arquivo, porque URLs do Firebase Storage vêm com
+    // Magic bytes primeiro: URLs do Firebase Storage vêm com
     // `Content-Type: application/octet-stream`.
-    const detectedType = this.detectContentTypeFromMagicBytes(fileBytes);
-    const headerContentType = this.normalizeContentType(
+    const contentType = resolveMediaContentType(
+      fileBytes,
       imageHeaders['content-type'] as string | undefined,
     );
-    const contentType =
-      detectedType ??
-      (headerContentType === 'application/octet-stream'
-        ? 'image/jpeg'
-        : headerContentType);
-    const fileName = this.buildSafeFileName(imageUrl, contentType);
+    assertMediaWithinMetaLimit(fileBytes, contentType);
+    const fileName = buildSafeMediaFileName(imageUrl, contentType);
 
     this.logger.debug(
-      `Upload de mídia para Cloud API: ${fileName} (${fileBytes.length} bytes, ${contentType}, detectado=${detectedType ?? 'n/a'}, header=${headerContentType})`,
+      `Upload de mídia para Cloud API: ${fileName} (${fileBytes.length} bytes, ${contentType})`,
     );
 
     const form = new FormData();
@@ -159,6 +161,9 @@ export class MetaMessagingClient {
       const { data } = await firstValueFrom(
         this.httpService.post<MetaMediaUploadResponse>(url, form, {
           headers: { Authorization: `Bearer ${accessToken}` },
+          timeout: META_MEDIA_HTTP_TIMEOUT_MS,
+          maxBodyLength: Infinity,
+          maxContentLength: Infinity,
         }),
       );
 
@@ -178,109 +183,6 @@ export class MetaMessagingClient {
         contentType,
       });
       throw err;
-    }
-  }
-
-  private buildSafeFileName(imageUrl: string, contentType: string): string {
-    const lastSegment = imageUrl.split('?')[0].split('/').pop() ?? '';
-    let decoded = lastSegment;
-    try {
-      decoded = decodeURIComponent(lastSegment);
-    } catch {
-      // Mantém o valor original se a URL estiver malformada.
-    }
-
-    const stem = decoded
-      .split('/')
-      .pop()!
-      .replace(/[^a-zA-Z0-9._-]+/g, '_')
-      .replace(/^_+|_+$/g, '')
-      .slice(0, 64) || 'media';
-
-    const expectedExt = this.extensionFromContentType(contentType);
-    return stem.toLowerCase().endsWith(`.${expectedExt}`)
-      ? stem
-      : `${stem}.${expectedExt}`;
-  }
-
-  private normalizeContentType(rawContentType: string | undefined): string {
-    const cleaned = rawContentType?.split(';')[0]?.trim().toLowerCase();
-    if (!cleaned) return 'image/jpeg';
-    if (cleaned === 'image/jpg') return 'image/jpeg';
-    return cleaned;
-  }
-
-  /**
-   * Detecta o mime-type real pelos primeiros bytes do arquivo. Necessário
-   * porque Firebase Storage costuma devolver `application/octet-stream`
-   * mesmo para imagens válidas, o que faz a Meta recusar o upload.
-   */
-  private detectContentTypeFromMagicBytes(buffer: Buffer): string | null {
-    if (buffer.length < 12) return null;
-
-    if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
-      return 'image/jpeg';
-    }
-
-    if (
-      buffer[0] === 0x89 &&
-      buffer[1] === 0x50 &&
-      buffer[2] === 0x4e &&
-      buffer[3] === 0x47
-    ) {
-      return 'image/png';
-    }
-
-    if (
-      buffer[0] === 0x47 &&
-      buffer[1] === 0x49 &&
-      buffer[2] === 0x46 &&
-      buffer[3] === 0x38
-    ) {
-      return 'image/gif';
-    }
-
-    if (
-      buffer[0] === 0x52 &&
-      buffer[1] === 0x49 &&
-      buffer[2] === 0x46 &&
-      buffer[3] === 0x46 &&
-      buffer[8] === 0x57 &&
-      buffer[9] === 0x45 &&
-      buffer[10] === 0x42 &&
-      buffer[11] === 0x50
-    ) {
-      return 'image/webp';
-    }
-
-    if (
-      buffer[0] === 0x25 &&
-      buffer[1] === 0x50 &&
-      buffer[2] === 0x44 &&
-      buffer[3] === 0x46
-    ) {
-      return 'application/pdf';
-    }
-
-    return null;
-  }
-
-  private extensionFromContentType(contentType: string): string {
-    switch (contentType) {
-      case 'image/jpeg':
-        return 'jpg';
-      case 'image/png':
-        return 'png';
-      case 'image/webp':
-        return 'webp';
-      case 'image/gif':
-        return 'gif';
-      case 'video/mp4':
-        return 'mp4';
-      case 'application/pdf':
-        return 'pdf';
-      default:
-        return 'bin';
     }
   }
 

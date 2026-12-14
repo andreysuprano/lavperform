@@ -16,6 +16,7 @@ import {
 import { MetaGraphClient, MetaPhoneNumberInfo } from './api/meta-graph.client';
 import { MetaIntegration, MetaIntegrationStatus } from '@prisma/client';
 import { MetaPaymentIssueService } from './application/meta-payment-issue.service';
+import { MetaAccessIssueService } from './application/meta-access-issue.service';
 
 @Injectable()
 export class MetaIntegrationService {
@@ -135,6 +136,9 @@ export class MetaIntegrationService {
       webhooksSubscribed,
       status,
       phoneInfoLastSyncAt: phoneNumberId ? new Date() : null,
+      // Reconectar gera um token novo: o alerta de acesso perdido não vale mais.
+      metaAccessIssueAt: null,
+      metaAccessIssueMessage: null,
     };
 
     let integration = existing
@@ -185,7 +189,8 @@ export class MetaIntegrationService {
     const integration = await this.prisma.metaIntegration.findUnique({
       where: { companyId },
     });
-    if (!integration) {
+    // Revogada conta como inexistente: o app volta a oferecer a conexão.
+    if (!integration || this.isRevoked(integration)) {
       throw new NotFoundException(
         `Nenhuma integração Meta encontrada para a empresa ${companyId}`,
       );
@@ -473,8 +478,22 @@ export class MetaIntegrationService {
       where: { companyId },
     });
 
+    if (!integration || this.isRevoked(integration)) {
+      return {
+        available: false,
+        status: null,
+        hasPhoneNumberId: false,
+        hasWabaId: false,
+        phoneNumberRegistered: false,
+        displayName: null,
+        phoneNumber: null,
+        metaPaymentIssue: null,
+        metaAccessIssue: null,
+      };
+    }
+
     if (
-      integration?.phoneNumberId &&
+      integration.phoneNumberId &&
       integration.accessToken &&
       !integration.phoneNumberRegistered
     ) {
@@ -498,9 +517,8 @@ export class MetaIntegrationService {
       phoneNumberRegistered,
       displayName: integration?.displayName ?? null,
       phoneNumber: integration?.phoneNumber ?? null,
-      metaPaymentIssue: integration
-        ? MetaPaymentIssueService.toIssue(integration)
-        : null,
+      metaPaymentIssue: MetaPaymentIssueService.toIssue(integration),
+      metaAccessIssue: MetaAccessIssueService.toIssue(integration),
     };
   }
 
@@ -518,6 +536,10 @@ export class MetaIntegrationService {
       data: { status: MetaIntegrationStatus.REVOKED },
     });
     this.logger.log(`Integração Meta revogada para empresa ${companyId}`);
+  }
+
+  private isRevoked(integration: MetaIntegration): boolean {
+    return integration.status === MetaIntegrationStatus.REVOKED;
   }
 
   private toResponseDto(integration: MetaIntegration): MetaIntegrationResponseDto {

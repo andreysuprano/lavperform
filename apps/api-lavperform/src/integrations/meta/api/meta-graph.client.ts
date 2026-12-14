@@ -107,6 +107,16 @@ export class MetaGraphClient {
     return data;
   }
 
+  /** Confere se o token ainda enxerga a WABA salva. Falha com o erro cru da Graph API. */
+  async probeWabaAccess(wabaId: string, accessToken: string): Promise<void> {
+    const url = `${this.baseUrl}/${wabaId}`;
+    await firstValueFrom(
+      this.httpService.get(url, {
+        params: { fields: 'id', access_token: accessToken },
+      }),
+    );
+  }
+
   async getPhoneNumberInfo(
     phoneNumberId: string,
     accessToken: string,

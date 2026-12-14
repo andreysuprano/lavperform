@@ -28,6 +28,8 @@ import {
   MetaTemplateSyncResponseDto,
 } from '../dto/meta-template-response.dto';
 import { MetaTemplateCategoryHoldService } from './meta-template-category-hold.service';
+import { MetaAccessIssueService } from './meta-access-issue.service';
+import { MetaMediaHeaderFormat } from '../utils/meta-media.utils';
 import {
   rehydrateMetaComponents,
   resolveMetaExamples,
@@ -84,6 +86,7 @@ export class MetaTemplatesService {
     private readonly prisma: PrismaService,
     private readonly metaTemplatesClient: MetaTemplatesClient,
     private readonly categoryHold?: MetaTemplateCategoryHoldService,
+    private readonly accessIssues?: MetaAccessIssueService,
   ) {}
 
   async createFromCreative(
@@ -159,6 +162,7 @@ export class MetaTemplatesService {
         `Erro ao criar template Meta para criativo ${creative.id}`,
         error instanceof Error ? error.stack : error,
       );
+      await this.accessIssues?.reportIfAccessError(companyId, error);
 
       const template = await this.prisma.metaMessageTemplate.create({
         data: {
@@ -239,6 +243,7 @@ export class MetaTemplatesService {
         `Erro ao criar template Meta standalone "${name}" (companyId=${companyId})`,
         error instanceof Error ? error.stack : error,
       );
+      await this.accessIssues?.reportIfAccessError(companyId, error);
 
       const template = await this.prisma.metaMessageTemplate.create({
         data: {
@@ -356,6 +361,7 @@ export class MetaTemplatesService {
         `Erro ao editar template Meta standalone "${template.name}" (id local=${template.id})`,
         error instanceof Error ? error.stack : error,
       );
+      await this.accessIssues?.reportIfAccessError(template.companyId, error);
 
       const updated = await this.prisma.metaMessageTemplate.update({
         where: { id: template.id },
@@ -690,6 +696,7 @@ export class MetaTemplatesService {
         `Erro ao editar template Meta ${template.metaTemplateId} (id local=${template.id})`,
         error instanceof Error ? error.stack : error,
       );
+      await this.accessIssues?.reportIfAccessError(template.companyId, error);
 
       const updated = await this.prisma.metaMessageTemplate.update({
         where: { id: template.id },
@@ -897,6 +904,7 @@ export class MetaTemplatesService {
         const handle = await this.metaTemplatesClient.uploadMediaFromUrl(
           header.mediaUrl.trim(),
           integration.accessToken,
+          header.format as MetaMediaHeaderFormat,
         );
         components.push({
           type: 'HEADER',
@@ -1006,6 +1014,7 @@ export class MetaTemplatesService {
         const handle = await this.metaTemplatesClient.uploadMediaFromUrl(
           imageUrl,
           integration.accessToken,
+          'IMAGE',
         );
         components.push({
           type: 'HEADER',

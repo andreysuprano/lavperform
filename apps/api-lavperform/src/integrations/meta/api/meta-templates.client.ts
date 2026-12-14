@@ -3,6 +3,13 @@ import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
 import { AxiosError } from 'axios';
 import { firstValueFrom } from 'rxjs';
+import { META_MEDIA_HTTP_TIMEOUT_MS } from '../utils/meta-media.constants';
+import {
+  assertMediaWithinMetaLimit,
+  buildSafeMediaFileName,
+  MetaMediaHeaderFormat,
+  resolveMediaContentType,
+} from '../utils/meta-media.utils';
 
 export interface MetaTemplateComponent {
   type: string;
@@ -211,34 +218,31 @@ export class MetaTemplatesClient {
   async uploadMediaFromUrl(
     imageUrl: string,
     accessToken: string,
+    headerFormat?: MetaMediaHeaderFormat,
   ): Promise<string> {
     const appId = this.configService.getOrThrow<string>('META_APP_ID');
 
     const { data: imageData, headers: imageHeaders } = await firstValueFrom(
       this.httpService.get<ArrayBuffer>(imageUrl, {
         responseType: 'arraybuffer',
+        timeout: META_MEDIA_HTTP_TIMEOUT_MS,
       }),
     );
 
     const fileBytes = Buffer.from(imageData);
     const fileLength = fileBytes.length;
-    // Prefere o tipo detectado pelos magic bytes do próprio arquivo, porque
-    // URLs do Firebase Storage frequentemente vêm com
-    // `Content-Type: application/octet-stream` mesmo quando o conteúdo é
-    // uma imagem JPEG/PNG válida — o que faria a Meta rejeitar com 400.
-    const detectedType = this.detectContentTypeFromMagicBytes(fileBytes);
-    const headerContentType = this.normalizeContentType(
+    // Magic bytes primeiro: URLs do Firebase Storage frequentemente vêm com
+    // `Content-Type: application/octet-stream` mesmo para JPEG/PNG válidos,
+    // o que faria a Meta rejeitar com 400.
+    const contentType = resolveMediaContentType(
+      fileBytes,
       imageHeaders['content-type'] as string | undefined,
     );
-    const contentType =
-      detectedType ??
-      (headerContentType === 'application/octet-stream'
-        ? 'image/jpeg'
-        : headerContentType);
-    const fileName = this.buildSafeFileName(imageUrl, contentType);
+    assertMediaWithinMetaLimit(fileBytes, contentType, headerFormat);
+    const fileName = buildSafeMediaFileName(imageUrl, contentType);
 
     this.logger.debug(
-      `Resumable Upload (template Meta): ${fileName} (${fileLength} bytes, ${contentType}, detectado=${detectedType ?? 'n/a'}, header=${headerContentType})`,
+      `Resumable Upload (template Meta): ${fileName} (${fileLength} bytes, ${contentType})`,
     );
 
     const sessionUrl = `${this.baseUrl}/${appId}/uploads`;
@@ -252,6 +256,7 @@ export class MetaTemplatesClient {
             file_type: contentType,
             access_token: accessToken,
           },
+          timeout: META_MEDIA_HTTP_TIMEOUT_MS,
         }),
       );
       sessionId = session?.id;
@@ -280,6 +285,9 @@ export class MetaTemplatesClient {
             file_offset: '0',
             'Content-Type': contentType,
           },
+          timeout: META_MEDIA_HTTP_TIMEOUT_MS,
+          maxBodyLength: Infinity,
+          maxContentLength: Infinity,
         }),
       );
       uploadResult = response.data;
@@ -300,127 +308,6 @@ export class MetaTemplatesClient {
 
     this.logger.debug(`Handle Resumable Upload obtido: ${uploadResult.h}`);
     return uploadResult.h;
-  }
-
-  /**
-   * Constrói um nome de arquivo seguro para enviar à Meta:
-   *  - Decodifica caracteres percent-encoded (URLs do Supabase costumam
-   *    trazer `%2F` no path).
-   *  - Remove caracteres especiais que a Meta rejeita.
-   *  - Garante uma extensão válida coerente com o content-type — sem
-   *    extensão, o endpoint /uploads responde 400.
-   */
-  private buildSafeFileName(imageUrl: string, contentType: string): string {
-    const lastSegment = imageUrl.split('?')[0].split('/').pop() ?? '';
-    let decoded = lastSegment;
-    try {
-      decoded = decodeURIComponent(lastSegment);
-    } catch {
-      // Mantém o valor original se a decodificação falhar (URL malformada).
-    }
-
-    const stem = decoded
-      .split('/')
-      .pop()!
-      .replace(/[^a-zA-Z0-9._-]+/g, '_')
-      .replace(/^_+|_+$/g, '')
-      .slice(0, 64) || 'header';
-
-    const expectedExt = this.extensionFromContentType(contentType);
-    const stemHasMatchingExt =
-      expectedExt && stem.toLowerCase().endsWith(`.${expectedExt}`);
-
-    return stemHasMatchingExt ? stem : `${stem}.${expectedExt}`;
-  }
-
-  private normalizeContentType(rawContentType: string | undefined): string {
-    const cleaned = rawContentType?.split(';')[0]?.trim().toLowerCase();
-    if (!cleaned) return 'image/jpeg';
-    if (cleaned === 'image/jpg') return 'image/jpeg';
-    return cleaned;
-  }
-
-  /**
-   * Identifica o mime-type real a partir dos primeiros bytes do arquivo.
-   * Usado como fallback quando o servidor de origem (ex: Firebase Storage)
-   * devolve `Content-Type: application/octet-stream` ou um valor genérico
-   * que faria a Meta rejeitar o upload.
-   *
-   * Retorna `null` se o formato não for reconhecido — nesse caso usamos
-   * o que veio no header da resposta HTTP.
-   */
-  private detectContentTypeFromMagicBytes(buffer: Buffer): string | null {
-    if (buffer.length < 12) return null;
-
-    // JPEG: FF D8 FF
-    if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
-      return 'image/jpeg';
-    }
-
-    // PNG: 89 50 4E 47 0D 0A 1A 0A
-    if (
-      buffer[0] === 0x89 &&
-      buffer[1] === 0x50 &&
-      buffer[2] === 0x4e &&
-      buffer[3] === 0x47
-    ) {
-      return 'image/png';
-    }
-
-    // GIF: 47 49 46 38 (GIF8)
-    if (
-      buffer[0] === 0x47 &&
-      buffer[1] === 0x49 &&
-      buffer[2] === 0x46 &&
-      buffer[3] === 0x38
-    ) {
-      return 'image/gif';
-    }
-
-    // WebP: "RIFF" .... "WEBP"
-    if (
-      buffer[0] === 0x52 &&
-      buffer[1] === 0x49 &&
-      buffer[2] === 0x46 &&
-      buffer[3] === 0x46 &&
-      buffer[8] === 0x57 &&
-      buffer[9] === 0x45 &&
-      buffer[10] === 0x42 &&
-      buffer[11] === 0x50
-    ) {
-      return 'image/webp';
-    }
-
-    // PDF: 25 50 44 46 ("%PDF")
-    if (
-      buffer[0] === 0x25 &&
-      buffer[1] === 0x50 &&
-      buffer[2] === 0x44 &&
-      buffer[3] === 0x46
-    ) {
-      return 'application/pdf';
-    }
-
-    return null;
-  }
-
-  private extensionFromContentType(contentType: string): string {
-    switch (contentType) {
-      case 'image/jpeg':
-        return 'jpg';
-      case 'image/png':
-        return 'png';
-      case 'image/webp':
-        return 'webp';
-      case 'image/gif':
-        return 'gif';
-      case 'video/mp4':
-        return 'mp4';
-      case 'application/pdf':
-        return 'pdf';
-      default:
-        return 'bin';
-    }
   }
 
   private logMetaError(

@@ -78,4 +78,14 @@ export class MetaIntegrationAvailabilityResponseDto {
     code: number;
     message: string | null;
   } | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description:
+      'Preenchido enquanto o token salvo não alcança mais a WABA (conta removida, permissão retirada ou token inválido). A empresa precisa reconectar.',
+  })
+  metaAccessIssue: {
+    detectedAt: Date;
+    message: string | null;
+  } | null;
 }
