@@ -39,12 +39,24 @@ describe('extensão na tela de integrações', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Ver passo a passo' }))
 
-    expect(await screen.findByText(/Modo do desenvolvedor/)).toBeTruthy()
+    expect(
+      (await screen.findAllByText(/Modo do desenvolvedor/)).length
+    ).toBeGreaterThan(0)
     expect(
       screen.getByRole('heading', { name: 'Como instalar no Google Chrome' })
     ).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Entrar na extensão' })).toBeTruthy()
     expect(screen.getByText(/mesmo e-mail e a mesma senha/)).toBeTruthy()
     expect(screen.getByText(/Escolha a loja/)).toBeTruthy()
+    expect(
+      screen.getByRole('img', {
+        name: 'Chave Modo do desenvolvedor no canto superior direito',
+      })
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('img', {
+        name: 'Opção Fixar na barra de ferramentas ligada',
+      })
+    ).toBeTruthy()
   })
 })
