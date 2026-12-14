@@ -14,6 +14,10 @@ export type MetaIntegrationAvailability = {
     code: number
     message: string | null
   } | null
+  metaAccessIssue?: {
+    detectedAt: string
+    message: string | null
+  } | null
 }
 
 export type MetaIntegrationConnectPayload = {

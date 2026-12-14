@@ -6,6 +6,7 @@ import {
   Toaster,
   WhatsAppDisconnectedAlert,
 } from '@/components'
+import { MetaAccessIssueBanner } from '@/components/features/whatsapp/MetaAccessIssueBanner/MetaAccessIssueBanner'
 import { MetaPaymentIssueBanner } from '@/components/features/whatsapp/MetaPaymentIssueBanner/MetaPaymentIssueBanner'
 import { useColorModeValue } from '@/components/ui/color-mode'
 import { useAuth } from '@/context/AuthContext'
@@ -85,6 +86,7 @@ function AppLayoutBase({ children }: Props) {
           }
           w="full"
         >
+          <MetaAccessIssueBanner />
           <MetaPaymentIssueBanner />
           {children}
         </Box>

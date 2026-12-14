@@ -5,7 +5,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { AxiosError } from 'axios';
-import { MetaTemplateStatus, Prisma } from '@prisma/client';
+import { MetaIntegrationStatus, MetaTemplateStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import {
   MetaMessagingClient,
@@ -13,6 +13,7 @@ import {
   MetaTemplateMessageComponent,
 } from '../api/meta-messaging.client';
 import { MetaPaymentIssueService } from './meta-payment-issue.service';
+import { MetaAccessIssueService } from './meta-access-issue.service';
 import {
   isMetaPaymentErrorCode,
   META_PAYMENT_ERROR_MESSAGE,
@@ -32,6 +33,7 @@ export class MetaMessagingService {
     private readonly prisma: PrismaService,
     private readonly metaMessagingClient: MetaMessagingClient,
     private readonly paymentIssues: MetaPaymentIssueService,
+    private readonly accessIssues?: MetaAccessIssueService,
   ) {}
 
   async sendTextMessage(
@@ -105,9 +107,15 @@ export class MetaMessagingService {
     const headerImageUrl = this.resolveHeaderImageUrl(
       template.components,
       template.automaticCampaignCreative?.imageUrls ?? [],
+      template.headerMediaUrl,
     );
 
-    if (headerImageUrl) {
+    if (this.hasMediaHeader(template.components, 'IMAGE')) {
+      if (!headerImageUrl) {
+        throw new BadRequestException(
+          `Template "${template.name}" exige header IMAGE, mas nenhuma URL de mídia está disponível`,
+        );
+      }
       const mediaId = await this.uploadMediaIdFromUrl(companyId, headerImageUrl);
       components.push({
         type: 'header',
@@ -179,30 +187,37 @@ export class MetaMessagingService {
   }
 
   /**
-   * Verifica se o template (vindo do banco) tem um componente HEADER com
-   * format=IMAGE. Em caso positivo, retorna a URL da imagem que deve ser
-   * usada em runtime — preferindo a primeira `imageUrls` do creative
-   * associado (que reflete a campanha atual).
+   * Retorna a URL da imagem do header IMAGE — preferindo a primeira
+   * `imageUrls` do creative associado (que reflete a campanha atual) e
+   * caindo para o `headerMediaUrl` gravado no template.
    */
   private resolveHeaderImageUrl(
     templateComponents: Prisma.JsonValue,
     creativeImageUrls: string[],
+    templateHeaderMediaUrl?: string | null,
   ): string | null {
-    if (!Array.isArray(templateComponents)) return null;
-
-    const hasImageHeader = templateComponents.some((component) => {
-      if (!component || typeof component !== 'object') return false;
-      const record = component as Record<string, unknown>;
-      return record.type === 'HEADER' && record.format === 'IMAGE';
-    });
-
-    if (!hasImageHeader) return null;
+    if (!this.hasMediaHeader(templateComponents, 'IMAGE')) return null;
 
     const candidate = creativeImageUrls.find(
       (url): url is string => typeof url === 'string' && url.trim().length > 0,
     );
 
-    return candidate?.trim() ?? null;
+    return candidate?.trim() || templateHeaderMediaUrl?.trim() || null;
+  }
+
+  private hasMediaHeader(
+    templateComponents: Prisma.JsonValue,
+    format: 'IMAGE' | 'VIDEO' | 'DOCUMENT',
+  ): boolean {
+    if (!Array.isArray(templateComponents)) return false;
+    return templateComponents.some((component) => {
+      if (!component || typeof component !== 'object') return false;
+      const record = component as Record<string, unknown>;
+      return (
+        String(record.type).toUpperCase() === 'HEADER' &&
+        String(record.format).toUpperCase() === format
+      );
+    });
   }
 
   private async getReadyIntegration(companyId: string): Promise<{
@@ -212,6 +227,12 @@ export class MetaMessagingService {
     const integration = await this.prisma.metaIntegration.findUnique({
       where: { companyId },
     });
+
+    if (integration?.status === MetaIntegrationStatus.REVOKED) {
+      throw new BadRequestException(
+        'Integração do WhatsApp oficial desconectada. Reconecte a conta da Meta antes de enviar mensagens.',
+      );
+    }
 
     if (!integration?.accessToken || !integration.phoneNumberId) {
       throw new BadRequestException(
@@ -300,6 +321,7 @@ export class MetaMessagingService {
             message,
           });
         }
+        await this.accessIssues?.reportIfAccessError(companyId, err);
         throw new UnprocessableEntityException({
           message: isPaymentError
             ? META_PAYMENT_ERROR_MESSAGE

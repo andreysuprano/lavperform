@@ -1620,6 +1620,10 @@ model MetaIntegration {
   metaPaymentIssueCode    Int?
   metaPaymentIssueMessage String?
 
+  /// Quando o token salvo deixou de alcançar a WABA (conta removida, permissão retirada ou token inválido). Vazio enquanto o acesso funciona.
+  metaAccessIssueAt      DateTime?
+  metaAccessIssueMessage String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
