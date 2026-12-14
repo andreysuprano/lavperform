@@ -18,7 +18,8 @@ import { LuDownload, LuListChecks, LuPuzzle } from 'react-icons/lu'
 import { CustomDrawer } from '@/components'
 import { useWhiteLabel } from '@/config'
 
-export const EXTENSION_ZIP_PATH = '/downloads/lavperform-extensao.zip'
+export const EXTENSION_ZIP_PATH =
+  'https://app.lavperform.cloud/downloads/lavperform-extensao.zip'
 
 const installSteps: ReactNode[] = [
   <>

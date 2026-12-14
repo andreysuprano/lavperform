@@ -21,7 +21,9 @@ describe('extensão na tela de integrações', () => {
       screen.getByRole('heading', { name: 'Extensão Lavperform' })
     ).toBeTruthy()
     const download = screen.getByRole('link', { name: 'Baixar extensão (.zip)' })
-    expect(download.getAttribute('href')).toBe('/downloads/lavperform-extensao.zip')
+    expect(download.getAttribute('href')).toBe(
+      'https://app.lavperform.cloud/downloads/lavperform-extensao.zip'
+    )
     expect(screen.queryByText(/Modo do desenvolvedor/)).toBeNull()
     expect(screen.queryByText(/Redes sociais e Google/)).toBeNull()
     expect(screen.queryByText(/Meta/)).toBeNull()
