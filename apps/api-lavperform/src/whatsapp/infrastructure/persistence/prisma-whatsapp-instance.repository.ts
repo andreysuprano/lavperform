@@ -35,18 +35,6 @@ export class WhatsappInstancePrismaRepository implements IWhatsappInstanceReposi
         return instance ? WhatsappInstanceMapper.toDomain(instance) : null;
     }
 
-    async findActiveByCompanyId(companyId: string): Promise<WhatsappInstance | null> {
-        const instance = await this.prisma.whatsappInstance.findFirst({
-            where: {
-                companyId,
-                status: {
-                    not: WhatsappInstanceStatus.DISCONNECTED,
-                },
-            },
-        });
-        return instance ? WhatsappInstanceMapper.toDomain(instance) : null;
-    }
-
     async update(id: string, data: Partial<WhatsappInstance>): Promise<WhatsappInstance> {
         const updated = await this.prisma.whatsappInstance.update({
             where: { id },

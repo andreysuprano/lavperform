@@ -96,7 +96,7 @@ export class WhatsappConnectionReconcileTasks {
       }
     }
 
-    // Snapshots cujo token não está mais no banco (limpeza já removeu WhatsappInstance)
+    // Snapshots cujo token não está mais no banco (WhatsappInstance já foi removida)
     // mas ainda não estavam absent — marcar a partir da ausência na UAZAPI.
     const snapshots = await this.prisma.whatsappCompanyConnection.findMany({
       where: {

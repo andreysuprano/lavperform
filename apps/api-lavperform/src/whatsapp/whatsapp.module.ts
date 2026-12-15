@@ -12,7 +12,6 @@ import { CompaniesModule } from '../companies/companies.module';
 import { AiAgentModule } from '../ai-agent/ai-agent.module';
 import { UazapiClient } from './uazapi/uazapi.client';
 import { UazapiCheckInstancePool } from './uazapi/uazapi-check-instance-pool.service';
-import { WhatsappInstanceCleanupTasks } from './crons/whatsapp-instance-cleanup-tasks';
 import { WhatsappAgentWebhookSyncTasks } from './crons/whatsapp-agent-webhook-sync.tasks';
 import { WhatsappConnectionReconcileTasks } from './crons/whatsapp-connection-reconcile-tasks';
 import { WhatsappCompanyConnectionSnapshotService } from './application/whatsapp-company-connection-snapshot.service';
@@ -38,7 +37,6 @@ import { workerProviders } from '../common/queue/worker-runtime.config';
     ...workerProviders(
       ConnectionUpdateListener,
       MessageReceivedListener,
-      WhatsappInstanceCleanupTasks,
       WhatsappAgentWebhookSyncTasks,
       WhatsappConnectionReconcileTasks,
     ),
