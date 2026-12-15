@@ -4,6 +4,21 @@ import { Customer } from './customer.entity';
 import { PaginationDto } from 'src/common/dto/pagination.dto';
 import { Message } from '@prisma/client';
 
+export interface CustomerListFilters {
+    companyId: string;
+    id?: string;
+    startDate?: string;
+    endDate?: string;
+    name?: string;
+    rfvClassification?: string[];
+    hasEmail?: boolean;
+    hasBirthDate?: boolean;
+    birthMonth?: number;
+    whatsappOptin?: boolean;
+    whatsappVerified?: boolean;
+    hasOrders?: boolean;
+}
+
 export interface ICustomerRepository extends IRepository<Customer> {
     findByPhone(companyId: string, phone: string): Promise<Customer | null>;
     findByCpf(companyId: string, cpf: string): Promise<Customer | null>;
@@ -25,7 +40,7 @@ export interface ICustomerRepository extends IRepository<Customer> {
     totalCustomersBySegmentation(companyId: string): Promise<any[]>; // Using any[] for now to match service logic, can be refined
     createWithAddress(data: Partial<Customer>, addressData: any): Promise<Customer>;
     updateWithAddress(id: string, data: Partial<Customer>, addressData: any): Promise<Customer>;
-    findIds(companyId: string, search?: string): Promise<string[]>;
+    findIds(filters: CustomerListFilters): Promise<string[]>;
     deleteMany(
         companyId: string,
         ids: string[],

@@ -133,7 +133,7 @@ export function CustomSendListBuilder({ list, onCancel, onSaved }: Props) {
     try {
       const { data } = await customerService.listCustomerIds(
         companyId,
-        debouncedSearch || undefined,
+        { name: debouncedSearch || undefined },
       )
       setSelectedIds((prev) => new Set([...prev, ...data.customerIds]))
     } catch (error: any) {

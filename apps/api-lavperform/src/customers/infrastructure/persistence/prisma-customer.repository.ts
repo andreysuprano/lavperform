@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
-import { ICustomerRepository } from '../../domain/customer.repository.interface';
+import { CustomerListFilters, ICustomerRepository } from '../../domain/customer.repository.interface';
 import { Customer } from '../../domain/customer.entity';
 import { CustomerMapper, type CustomerOrderStats } from './mappers/customer.mapper';
 import { PaginationDto } from '../../../common/dto/pagination.dto';
@@ -272,21 +272,61 @@ export class CustomerPrismaRepository implements ICustomerRepository {
         return customer ?? null;
     }
 
-    async findAll(options?: PaginationDto & {
-        companyId: string;
-        rfvClassification?: string[];
-        hasEmail?: boolean;
-        hasBirthDate?: boolean;
-        birthMonth?: number;
-        whatsappOptin?: boolean;
-        whatsappVerified?: boolean;
-        hasOrders?: boolean;
-    }): Promise<{ items: Customer[], total: number }> {
+    async findAll(
+        options: PaginationDto & CustomerListFilters,
+    ): Promise<{ items: Customer[], total: number }> {
         const {
             page = 1,
             limit = 10,
             orderBy = 'createdAt',
             orderDirection = 'desc',
+        } = options;
+
+        const where = await this.buildListWhere(options);
+
+        const allowedOrderBy = new Set([
+            'createdAt',
+            'name',
+            'lastOrderDate',
+            'averageTicket',
+            'updatedAt',
+            'birthDate',
+        ]);
+        const safeOrderBy = allowedOrderBy.has(orderBy) ? orderBy : 'createdAt';
+        const orderByClause =
+            safeOrderBy === 'birthDate'
+                ? { birthDate: { sort: orderDirection, nulls: 'last' as const } }
+                : { [safeOrderBy]: orderDirection };
+
+        const [items, total] = await Promise.all([
+            this.prisma.customer.findMany({
+                where,
+                orderBy: orderByClause,
+                skip: (page - 1) * limit,
+                take: limit,
+                include: { address: true },
+            }),
+            this.prisma.customer.count({ where }),
+        ]);
+
+        return {
+            items: await this.mapCustomersWithOrderStats(items),
+            total
+        };
+    }
+
+    /** Ids de todos os clientes que a listagem mostraria com os mesmos filtros. */
+    async findIds(filters: CustomerListFilters): Promise<string[]> {
+        const rows = await this.prisma.customer.findMany({
+            where: await this.buildListWhere(filters),
+            select: { id: true },
+        });
+        return rows.map((row) => row.id);
+    }
+
+    /** Filtro da listagem de clientes, também usado para selecionar todos os filtrados. */
+    private async buildListWhere(filters: CustomerListFilters): Promise<Prisma.CustomerWhereInput> {
+        const {
             id,
             startDate,
             endDate,
@@ -299,7 +339,7 @@ export class CustomerPrismaRepository implements ICustomerRepository {
             whatsappOptin,
             whatsappVerified,
             hasOrders,
-        } = options || {};
+        } = filters;
 
         const where: any = { companyId };
         const andFilters: any[] = [];
@@ -386,44 +426,7 @@ export class CustomerPrismaRepository implements ICustomerRepository {
             where.AND = andFilters;
         }
 
-        const allowedOrderBy = new Set([
-            'createdAt',
-            'name',
-            'lastOrderDate',
-            'averageTicket',
-            'updatedAt',
-            'birthDate',
-        ]);
-        const safeOrderBy = allowedOrderBy.has(orderBy) ? orderBy : 'createdAt';
-        const orderByClause =
-            safeOrderBy === 'birthDate'
-                ? { birthDate: { sort: orderDirection, nulls: 'last' as const } }
-                : { [safeOrderBy]: orderDirection };
-
-        const [items, total] = await Promise.all([
-            this.prisma.customer.findMany({
-                where,
-                orderBy: orderByClause,
-                skip: (page - 1) * limit,
-                take: limit,
-                include: { address: true },
-            }),
-            this.prisma.customer.count({ where }),
-        ]);
-
-        return {
-            items: await this.mapCustomersWithOrderStats(items),
-            total
-        };
-    }
-
-    /** Ids de todos os clientes que a listagem mostraria para a mesma busca. */
-    async findIds(companyId: string, search?: string): Promise<string[]> {
-        const rows = await this.prisma.customer.findMany({
-            where: { companyId, ...(search ? this.buildSearchFilter(search) : {}) },
-            select: { id: true },
-        });
-        return rows.map((row) => row.id);
+        return where;
     }
 
     private buildSearchFilter(search: string): Prisma.CustomerWhereInput {

@@ -219,7 +219,8 @@ export function useBulkDeleteCustomers() {
       )
       return response.data
     },
-    onSuccess: (_data, variables) => {
+    // Também em erro: parte dos lotes pode já ter sido excluída.
+    onSettled: (_data, _error, variables) => {
       invalidateQueries.customersList(variables.companyId)
       invalidateQueries.customSendLists()
       queryClient.invalidateQueries({

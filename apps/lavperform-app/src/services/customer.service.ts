@@ -166,6 +166,30 @@ function mapWhatsAppCustomerToImport(
   }
 }
 
+export interface CustomerFilters {
+  name?: string
+  rfvClassification?: string[]
+  hasEmail?: boolean
+  hasBirthDate?: boolean
+  birthMonth?: number
+  whatsappOptin?: boolean
+  whatsappVerified?: boolean
+  hasOrders?: boolean
+}
+
+// Backend espera rfvClassification como string JSON na query (ex: ["fiel"]).
+function toCustomerQuery(params?: CustomerFilters) {
+  return params?.rfvClassification?.length
+    ? {
+        ...params,
+        rfvClassification: JSON.stringify(params.rfvClassification),
+      }
+    : params
+}
+
+/** Limite de ids por requisição de exclusão em massa. */
+const BULK_DELETE_BATCH = 1000
+
 export const customerService = {
   async importCustomers(companyId: string, customers: CustomerImport[]) {
     return await client.post(
@@ -183,28 +207,14 @@ export const customerService = {
 
   async listCustomers(
     companyId: string,
-    params?: {
+    params?: CustomerFilters & {
       page?: number
       limit?: number
       orderBy?: string
       orderDirection?: OrderDirection
-      name?: string
-      rfvClassification?: string[]
-      hasEmail?: boolean
-      hasBirthDate?: boolean
-      birthMonth?: number
-      whatsappOptin?: boolean
-      whatsappVerified?: boolean
-      hasOrders?: boolean
     }
   ) {
-    // Backend espera rfvClassification como string JSON na query (ex: ["fiel"]).
-    const requestParams = params?.rfvClassification?.length
-      ? {
-          ...params,
-          rfvClassification: JSON.stringify(params.rfvClassification),
-        }
-      : params
+    const requestParams = toCustomerQuery(params)
 
     return await client.get<CustomerResponse>(
       `/companies/${companyId}/customers`,
@@ -255,18 +265,24 @@ export const customerService = {
     )
   },
 
-  async listCustomerIds(companyId: string, name?: string) {
+  async listCustomerIds(companyId: string, filters?: CustomerFilters) {
     return await client.get<{ customerIds: string[] }>(
       `/companies/${companyId}/customers/ids`,
-      { params: { name } }
+      { params: toCustomerQuery(filters) }
     )
   },
 
   async bulkDeleteCustomers(companyId: string, customerIds: string[]) {
-    return await client.post<BulkDeleteCustomersResponse>(
-      `/companies/${companyId}/customers/bulk-delete`,
-      { customerIds }
-    )
+    const data = { deleted: 0, skippedWithMessages: 0 }
+    for (let i = 0; i < customerIds.length; i += BULK_DELETE_BATCH) {
+      const response = await client.post<BulkDeleteCustomersResponse>(
+        `/companies/${companyId}/customers/bulk-delete`,
+        { customerIds: customerIds.slice(i, i + BULK_DELETE_BATCH) }
+      )
+      data.deleted += response.data.deleted
+      data.skippedWithMessages += response.data.skippedWithMessages
+    }
+    return { data }
   },
 
   async listCustomerOrders(customerId: string) {
