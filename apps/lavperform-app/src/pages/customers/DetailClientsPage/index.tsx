@@ -2,6 +2,7 @@ import {
   Badge,
   Box,
   Button,
+  Checkbox,
   Dialog,
   Flex,
   IconButton,
@@ -14,6 +15,7 @@ import {
   Text,
 } from '@chakra-ui/react'
 import { type ReactNode,useCallback, useEffect, useMemo, useState } from 'react'
+import { FiTrash2 } from 'react-icons/fi'
 import {
   LuArrowDownUp,
   LuArrowUpDown,
@@ -35,11 +37,13 @@ import {
   AppContentLayout,
   CreateCustomerForm,
   CustomTable,
+  DeleteConfirmationDialog,
   ExportCustomersButton,
   ImportCustomersWizard,
   ImportWhatsAppCustomersModal,
   LoadingState,
   TablePagination,
+  toaster,
 } from '@/components'
 import { MultiSelectFilter } from '@/components/features/campaigns/recurring-campaign/RecurringCampaignDetailsView/MultiSelectFilter'
 import { RfvMatrix } from '@/components/features/customers'
@@ -47,7 +51,7 @@ import { CustomerDetailsModal } from '@/components/features/customers/CustomerDe
 import { useShellMode } from '@/components/layout/AppLayout/useShellMode'
 import { Tooltip } from '@/components/ui/tooltip'
 import { useAuth } from '@/context/AuthContext'
-import { useCustomers } from '@/hooks/queries'
+import { useBulkDeleteCustomers, useCustomers } from '@/hooks/queries'
 import { useWhatsAppManager } from '@/hooks/useWhatsAppManager'
 import type { Customer } from '@/types'
 import type { RfvSegmentCategory } from '@/utils/constants/rfvMatrix/categories'
@@ -200,6 +204,8 @@ export function CustomerTableSection({
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(
     null
   )
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const bulkDelete = useBulkDeleteCustomers()
   const [isWhatsAppModalOpen, setIsWhatsAppModalOpen] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const shell = useShellMode()
@@ -238,6 +244,59 @@ export function CustomerTableSection({
 
   const customers = data?.items ?? []
   const meta = data?.meta
+
+  useEffect(() => {
+    setSelectedIds(new Set())
+  }, [selectedCompany?.id])
+
+  const toggleSelection = (customerIds: string[], checked: boolean) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev)
+      for (const id of customerIds) {
+        if (checked) next.add(id)
+        else next.delete(id)
+      }
+      return next
+    })
+  }
+
+  const selectedOnPage = customers.filter((item) =>
+    selectedIds.has(item.id)
+  ).length
+  const allOnPageSelected =
+    customers.length > 0 && selectedOnPage === customers.length
+
+  const handleBulkDelete = async () => {
+    if (!selectedCompany?.id) return
+
+    try {
+      const { deleted, skippedWithMessages } = await bulkDelete.mutateAsync({
+        companyId: selectedCompany.id,
+        customerIds: Array.from(selectedIds),
+      })
+
+      setSelectedIds(new Set())
+      // A página atual pode deixar de existir depois da exclusão.
+      setParams((prev) => ({ ...prev, page: 1 }))
+      toaster.create({
+        title: `${deleted} ${deleted === 1 ? 'cliente excluído' : 'clientes excluídos'}`,
+        description:
+          skippedWithMessages > 0
+            ? `${skippedWithMessages} cliente(s) não foram excluídos porque têm histórico de mensagens.`
+            : undefined,
+        type: skippedWithMessages > 0 ? 'warning' : 'success',
+        closable: true,
+      })
+    } catch (error: any) {
+      toaster.create({
+        title: 'Erro ao excluir clientes',
+        description:
+          error?.response?.data?.message || 'Tente novamente mais tarde',
+        type: 'error',
+        closable: true,
+      })
+    }
+  }
 
   const handleSearch = useCallback((query: string) => {
     setSearchQuery(query)
@@ -634,6 +693,47 @@ export function CustomerTableSection({
       </Flex>
 
       <Box display={phone ? 'none' : 'block'}>
+      {selectedIds.size > 0 && (
+        <Flex
+          align="center"
+          gap={3}
+          mb={3}
+          wrap="wrap"
+        >
+          <Text
+            fontSize="sm"
+            fontWeight="medium"
+          >
+            {selectedIds.size}{' '}
+            {selectedIds.size === 1
+              ? 'cliente selecionado'
+              : 'clientes selecionados'}
+          </Text>
+          <Button
+            onClick={() => setSelectedIds(new Set())}
+            size="sm"
+            variant="ghost"
+          >
+            Limpar seleção
+          </Button>
+          <DeleteConfirmationDialog
+            description="Esta ação não pode ser desfeita. Todos os clientes selecionados, inclusive em outras páginas, serão removidos permanentemente."
+            isLoading={bulkDelete.isPending}
+            onClick={handleBulkDelete}
+            title={`Excluir ${selectedIds.size} ${selectedIds.size === 1 ? 'cliente' : 'clientes'}?`}
+            trigger={
+              <Button
+                colorPalette="red"
+                size="sm"
+                variant="outline"
+              >
+                <FiTrash2 />
+                Excluir selecionados
+              </Button>
+            }
+          />
+        </Flex>
+      )}
       <CustomTable<Customer>
         data={customers}
         emptyStateMessage="Nenhum cliente encontrado"
@@ -641,7 +741,29 @@ export function CustomerTableSection({
         handlePageChange={handlePageChange}
         header={
           <>
-            <Table.ColumnHeader>Nome</Table.ColumnHeader>
+            <Table.ColumnHeader>
+              <Flex
+                align="center"
+                gap={3}
+              >
+                <Checkbox.Root
+                  checked={
+                    allOnPageSelected ||
+                    (selectedOnPage > 0 ? 'indeterminate' : false)
+                  }
+                  onCheckedChange={({ checked }) =>
+                    toggleSelection(
+                      customers.map((item) => item.id),
+                      checked === true
+                    )
+                  }
+                >
+                  <Checkbox.HiddenInput aria-label="Selecionar todos da página" />
+                  <Checkbox.Control />
+                </Checkbox.Root>
+                Nome
+              </Flex>
+            </Table.ColumnHeader>
             <Table.ColumnHeader>E-mail</Table.ColumnHeader>
             <Table.ColumnHeader>Telefone</Table.ColumnHeader>
             <Table.ColumnHeader>Nascimento</Table.ColumnHeader>
@@ -660,7 +782,26 @@ export function CustomerTableSection({
             onClick={() => handleCustomerSelect(item)}
           >
             <Table.Cell minW={200}>
-              <Text lineClamp={1}>{displayValue(item.name)}</Text>
+              <Flex
+                align="center"
+                gap={3}
+              >
+                {/* Marcar o cliente não deve abrir o card de detalhes. */}
+                <Flex onClick={(event) => event.stopPropagation()}>
+                  <Checkbox.Root
+                    checked={selectedIds.has(item.id)}
+                    onCheckedChange={({ checked }) =>
+                      toggleSelection([item.id], checked === true)
+                    }
+                  >
+                    <Checkbox.HiddenInput
+                      aria-label={`Selecionar ${displayValue(item.name)}`}
+                    />
+                    <Checkbox.Control />
+                  </Checkbox.Root>
+                </Flex>
+                <Text lineClamp={1}>{displayValue(item.name)}</Text>
+              </Flex>
             </Table.Cell>
             <Table.Cell minW={200}>
               <Text lineClamp={1}>{normalizeText(item.email, 30)}</Text>

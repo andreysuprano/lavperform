@@ -357,10 +357,20 @@ export const invalidateQueries = {
   allCustomers: () =>
     queryClient.invalidateQueries({ queryKey: queryKeys.customers.all }),
 
-  customersList: (companyId: string) =>
-    queryClient.invalidateQueries({
-      queryKey: queryKeys.customers.lists(companyId),
-    }),
+  // Com refetchOnMount: false, uma listagem inativa apenas invalidada reabre com
+  // os dados antigos (ex.: clientes já excluídos). Por isso ela é descartada.
+  customersList: (companyId: string) => {
+    const queryKey = queryKeys.customers.lists(companyId)
+    queryClient.removeQueries({ queryKey, type: 'inactive' })
+    return queryClient.invalidateQueries({ queryKey })
+  },
+
+  // Excluir clientes também altera os membros das listas personalizadas.
+  customSendLists: () => {
+    const queryKey = queryKeys.customSendLists.all
+    queryClient.removeQueries({ queryKey, type: 'inactive' })
+    return queryClient.invalidateQueries({ queryKey })
+  },
 
   allCampaigns: () =>
     queryClient.invalidateQueries({ queryKey: queryKeys.campaigns.all }),

@@ -2,6 +2,7 @@ import type {
   CreateCustomSendListRequest,
   CustomSendList,
   CustomSendListMemberIdsResponse,
+  CustomSendListMembersResponse,
   CustomSendListsListResponse,
   EligibleCountResponse,
   ImportCustomSendListCustomersRequest,
@@ -57,7 +58,7 @@ export const customSendListService = {
     listId: string,
     data: ReplaceCustomSendListMembersRequest,
   ) {
-    return client.put<{ memberCount: number }>(
+    return client.put<CustomSendListMembersResponse>(
       `/companies/${companyId}/custom-send-lists/${listId}/members`,
       data,
     )
@@ -68,7 +69,7 @@ export const customSendListService = {
     listId: string,
     data: UpdateCustomSendListMembersRequest,
   ) {
-    return client.patch<{ memberCount: number }>(
+    return client.patch<CustomSendListMembersResponse>(
       `/companies/${companyId}/custom-send-lists/${listId}/members`,
       data,
     )

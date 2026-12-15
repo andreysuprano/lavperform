@@ -199,6 +199,49 @@ export class CustomerPrismaRepository implements ICustomerRepository {
         return CustomerMapper.toDomain(result as any);
     }
 
+    async deleteMany(
+        companyId: string,
+        ids: string[],
+    ): Promise<{ deleted: number; skippedWithMessages: number }> {
+        return this.prisma.$transaction(
+            async (tx) => {
+                const customers = await tx.customer.findMany({
+                    where: { companyId, id: { in: ids } },
+                    select: {
+                        id: true,
+                        addressId: true,
+                        _count: { select: { messages: true } },
+                    },
+                });
+                // Message referencia o cliente sem cascade: o banco recusa a exclusão.
+                const deletable = customers.filter((customer) => customer._count.messages === 0);
+                const addressIds = deletable.flatMap((customer) =>
+                    customer.addressId ? [customer.addressId] : [],
+                );
+
+                const { count } = await tx.customer.deleteMany({
+                    where: { companyId, id: { in: deletable.map((customer) => customer.id) } },
+                });
+
+                if (addressIds.length > 0) {
+                    await tx.address.deleteMany({
+                        where: {
+                            id: { in: addressIds },
+                            company: { is: null },
+                            customer: { is: null },
+                        },
+                    });
+                }
+
+                return {
+                    deleted: count,
+                    skippedWithMessages: customers.length - deletable.length,
+                };
+            },
+            { timeout: 60_000 },
+        );
+    }
+
     async findById(id: string): Promise<Customer | null> {
         const result = await this.prisma.customer.findUnique({
             where: { id },
@@ -270,13 +313,7 @@ export class CustomerPrismaRepository implements ICustomerRepository {
         }
 
         if (name) {
-            andFilters.push({
-                OR: [
-                    { name: { contains: name, mode: 'insensitive' } },
-                    { phone: { contains: name, mode: 'insensitive' } },
-                    { email: { contains: name, mode: 'insensitive' } },
-                ],
-            });
+            andFilters.push(this.buildSearchFilter(name));
         }
 
         if (rfvClassification && rfvClassification.length > 0) {
@@ -377,6 +414,25 @@ export class CustomerPrismaRepository implements ICustomerRepository {
         return {
             items: await this.mapCustomersWithOrderStats(items),
             total
+        };
+    }
+
+    /** Ids de todos os clientes que a listagem mostraria para a mesma busca. */
+    async findIds(companyId: string, search?: string): Promise<string[]> {
+        const rows = await this.prisma.customer.findMany({
+            where: { companyId, ...(search ? this.buildSearchFilter(search) : {}) },
+            select: { id: true },
+        });
+        return rows.map((row) => row.id);
+    }
+
+    private buildSearchFilter(search: string): Prisma.CustomerWhereInput {
+        return {
+            OR: [
+                { name: { contains: search, mode: 'insensitive' } },
+                { phone: { contains: search, mode: 'insensitive' } },
+                { email: { contains: search, mode: 'insensitive' } },
+            ],
         };
     }
 

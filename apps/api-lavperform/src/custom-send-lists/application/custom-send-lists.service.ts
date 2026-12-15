@@ -33,17 +33,21 @@ export class CustomSendListsService {
   ) {}
 
   async create(companyId: string, dto: CreateCustomSendListDto) {
-    await this.assertCustomerIdsBelongToCompany(companyId, dto.customerIds);
+    const { customerIds, ignoredCustomerCount } = await this.resolveCustomerIds(
+      companyId,
+      dto.customerIds,
+    );
+    this.assertSomeCustomerRemains(dto.customerIds, customerIds);
 
     const list = await this.customSendListRepository.create({
       companyId,
       name: dto.name.trim(),
       description: dto.description?.trim() ?? null,
-      customerIds: dto.customerIds,
+      customerIds,
     });
 
     const memberCount = await this.customSendListRepository.countMembers(list.id);
-    return { ...list, memberCount };
+    return { ...list, memberCount, ignoredCustomerCount };
   }
 
   async findAll(companyId: string, pagination: PaginationDto) {
@@ -102,9 +106,9 @@ export class CustomSendListsService {
     replaceCustomerIds?: string[],
   ) {
     await this.getListOrThrow(companyId, id);
-    if (replaceCustomerIds) {
-      await this.assertCustomerIdsBelongToCompany(companyId, replaceCustomerIds);
-    }
+    const existingReplaceIds = replaceCustomerIds
+      ? (await this.resolveCustomerIds(companyId, replaceCustomerIds)).customerIds
+      : undefined;
 
     let rejected = 0;
     const uniqueCustomers = new Map<string, ImportCustomSendListCustomerDto>();
@@ -125,12 +129,12 @@ export class CustomSendListsService {
       }
     }
 
-    if (uniqueCustomers.size > 0 || replaceCustomerIds) {
+    if (uniqueCustomers.size > 0 || existingReplaceIds) {
       await this.importQueue.add('process-import', {
         companyId,
         listId: id,
         customers: [...uniqueCustomers.values()],
-        replaceCustomerIds,
+        replaceCustomerIds: existingReplaceIds,
       });
     }
 
@@ -165,11 +169,15 @@ export class CustomSendListsService {
     dto: ReplaceCustomSendListMembersDto,
   ) {
     await this.getListOrThrow(companyId, id);
-    await this.assertCustomerIdsBelongToCompany(companyId, dto.customerIds);
-    await this.customSendListRepository.replaceMembers(id, dto.customerIds);
+    const { customerIds, ignoredCustomerCount } = await this.resolveCustomerIds(
+      companyId,
+      dto.customerIds,
+    );
+    this.assertSomeCustomerRemains(dto.customerIds, customerIds);
+    await this.customSendListRepository.replaceMembers(id, customerIds);
 
     const memberCount = await this.customSendListRepository.countMembers(id);
-    return { memberCount };
+    return { memberCount, ignoredCustomerCount };
   }
 
   async updateMembers(
@@ -178,9 +186,9 @@ export class CustomSendListsService {
     dto: UpdateCustomSendListMembersDto,
   ) {
     await this.getListOrThrow(companyId, id);
-    const addCustomerIds = [...new Set(dto.addCustomerIds ?? [])];
     const removeCustomerIds = [...new Set(dto.removeCustomerIds ?? [])];
-    await this.assertCustomerIdsBelongToCompany(companyId, addCustomerIds);
+    const { customerIds: addCustomerIds, ignoredCustomerCount } =
+      await this.resolveCustomerIds(companyId, dto.addCustomerIds ?? []);
     await this.customSendListRepository.updateMembers(
       id,
       addCustomerIds,
@@ -188,7 +196,7 @@ export class CustomSendListsService {
     );
 
     const memberCount = await this.customSendListRepository.countMembers(id);
-    return { memberCount };
+    return { memberCount, ignoredCustomerCount };
   }
 
   async remove(companyId: string, id: string) {
@@ -338,25 +346,41 @@ export class CustomSendListsService {
       });
   }
 
-  private async assertCustomerIdsBelongToCompany(
+  /**
+   * Devolve os ids que ainda existem na empresa. Um cliente pode ser excluído ou
+   * mesclado enquanto a lista é montada; nesse caso ele é ignorado em vez de
+   * bloquear a lista inteira. Cliente de outra empresa continua sendo recusado.
+   */
+  private async resolveCustomerIds(
     companyId: string,
     customerIds: string[],
-  ): Promise<void> {
+  ): Promise<{ customerIds: string[]; ignoredCustomerCount: number }> {
     const uniqueIds = [...new Set(customerIds)];
     if (uniqueIds.length === 0) {
-      return;
+      return { customerIds: [], ignoredCustomerCount: 0 };
     }
 
-    const count = await this.prisma.customer.count({
-      where: {
-        companyId,
-        id: { in: uniqueIds },
-      },
+    const found = await this.prisma.customer.findMany({
+      where: { id: { in: uniqueIds } },
+      select: { id: true, companyId: true },
     });
 
-    if (count !== uniqueIds.length) {
+    if (found.some((customer) => customer.companyId !== companyId)) {
       throw new BadRequestException(
-        'Um ou mais clientes não pertencem a esta empresa ou não existem',
+        'Um ou mais clientes não pertencem a esta empresa',
+      );
+    }
+
+    return {
+      customerIds: found.map((customer) => customer.id),
+      ignoredCustomerCount: uniqueIds.length - found.length,
+    };
+  }
+
+  private assertSomeCustomerRemains(requested: string[], existing: string[]) {
+    if (requested.length > 0 && existing.length === 0) {
+      throw new BadRequestException(
+        'Os clientes selecionados não existem mais. Atualize a página e selecione novamente.',
       );
     }
   }

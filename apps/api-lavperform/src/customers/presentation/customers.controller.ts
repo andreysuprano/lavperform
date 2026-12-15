@@ -1,7 +1,9 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Query, UseGuards, Inject, StreamableFile } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Query, UseGuards, Inject, StreamableFile, HttpCode } from '@nestjs/common';
 import { CustomersService } from '../application/customers.service';
 import { CreateCustomerDto } from '../application/dto/create-customer.dto';
 import { UpdateCustomerDto } from '../application/dto/update-customer.dto';
+import { BulkDeleteCustomersDto } from '../application/dto/bulk-delete-customers.dto';
+import { CustomerIdsQueryDto } from '../application/dto/customer-ids-query.dto';
 import { PaginationDto } from '../../common/dto/pagination.dto';
 import { CustomerPaginationDto } from '../application/dto/customer-pagination.dto';
 import { TopBuyersQueryDto } from '../application/dto/top-buyers-query.dto';
@@ -56,6 +58,13 @@ export class CustomersController {
   @ApiResponse({ status: 200, description: 'Lista de clientes' })
   findAll(@Param('companyId') companyId: string, @Query() paginationDto: CustomerPaginationDto) {
     return this.customersService.findAll(companyId, paginationDto);
+  }
+
+  @Get('ids')
+  @ApiOperation({ summary: 'Listar os IDs de todos os clientes que atendem à busca' })
+  @ApiResponse({ status: 200, description: 'IDs dos clientes, sem paginação' })
+  findIds(@Param('companyId') companyId: string, @Query() query: CustomerIdsQueryDto) {
+    return this.customersService.findIds(companyId, query.name);
   }
 
   @Get('summary')
@@ -205,6 +214,18 @@ export class CustomersController {
   @ApiResponse({ status: 200, description: 'Cliente encontrado ou null' })
   findByPhone(@Param('companyId') companyId: string, @Param('phone') phone: string) {
     return this.customersService.findByPhone(companyId, phone);
+  }
+
+  @Post('bulk-delete')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Remover vários clientes de uma vez' })
+  @ApiBody({ type: BulkDeleteCustomersDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Quantidade excluída e quantidade mantida por ter histórico de mensagens',
+  })
+  removeMany(@Param('companyId') companyId: string, @Body() dto: BulkDeleteCustomersDto) {
+    return this.customersService.removeMany(companyId, dto.customerIds);
   }
 
   @Post('import')

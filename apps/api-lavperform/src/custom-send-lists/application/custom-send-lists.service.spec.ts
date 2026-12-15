@@ -25,7 +25,7 @@ describe('CustomSendListsService', () => {
   };
 
   const prisma = {
-    customer: { count: jest.fn() },
+    customer: { count: jest.fn(), findMany: jest.fn() },
     customSendList: { findFirst: jest.fn() },
   } as any;
 
@@ -37,7 +37,10 @@ describe('CustomSendListsService', () => {
   });
 
   it('creates list when all customer ids belong to company', async () => {
-    prisma.customer.count.mockResolvedValue(2);
+    prisma.customer.findMany.mockResolvedValue([
+      { id: 'c1', companyId: 'company-1' },
+      { id: 'c2', companyId: 'company-1' },
+    ]);
     repository.create.mockResolvedValue({
       id: 'list-1',
       companyId: 'company-1',
@@ -60,8 +63,38 @@ describe('CustomSendListsService', () => {
     });
   });
 
-  it('rejects create when customer ids are invalid', async () => {
-    prisma.customer.count.mockResolvedValue(1);
+  it('creates the list without customers deleted during the selection', async () => {
+    prisma.customer.findMany.mockResolvedValue([
+      { id: 'c1', companyId: 'company-1' },
+    ]);
+    repository.create.mockResolvedValue({ id: 'list-1', companyId: 'company-1' });
+    repository.countMembers.mockResolvedValue(1);
+
+    const result = await service.create('company-1', {
+      name: 'Lista',
+      customerIds: ['c1', 'deleted'],
+    });
+
+    expect(repository.create).toHaveBeenCalledWith(
+      expect.objectContaining({ customerIds: ['c1'] }),
+    );
+    expect(result).toMatchObject({ memberCount: 1, ignoredCustomerCount: 1 });
+  });
+
+  it('rejects create when none of the selected customers exists anymore', async () => {
+    prisma.customer.findMany.mockResolvedValue([]);
+
+    await expect(
+      service.create('company-1', { name: 'Lista', customerIds: ['deleted'] }),
+    ).rejects.toThrow(BadRequestException);
+    expect(repository.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects create when a customer belongs to another company', async () => {
+    prisma.customer.findMany.mockResolvedValue([
+      { id: 'c1', companyId: 'company-1' },
+      { id: 'c2', companyId: 'other-company' },
+    ]);
 
     await expect(
       service.create('company-1', {
@@ -69,6 +102,21 @@ describe('CustomSendListsService', () => {
         customerIds: ['c1', 'c2'],
       }),
     ).rejects.toThrow(BadRequestException);
+    expect(repository.create).not.toHaveBeenCalled();
+  });
+
+  it('does not empty a list when every replacement customer was deleted', async () => {
+    repository.findById.mockResolvedValue({
+      id: 'list-1',
+      companyId: 'company-1',
+      deletedAt: null,
+    });
+    prisma.customer.findMany.mockResolvedValue([]);
+
+    await expect(
+      service.replaceMembers('company-1', 'list-1', { customerIds: ['deleted'] }),
+    ).rejects.toThrow(BadRequestException);
+    expect(repository.replaceMembers).not.toHaveBeenCalled();
   });
 
   it('creates an empty list for a pending CSV import', async () => {
@@ -85,7 +133,7 @@ describe('CustomSendListsService', () => {
       customerIds: [],
     });
 
-    expect(prisma.customer.count).not.toHaveBeenCalled();
+    expect(prisma.customer.findMany).not.toHaveBeenCalled();
     expect(repository.create).toHaveBeenCalledWith({
       companyId: 'company-1',
       name: 'Lista CSV',
@@ -127,7 +175,9 @@ describe('CustomSendListsService', () => {
       companyId: 'company-1',
       deletedAt: null,
     });
-    prisma.customer.count.mockResolvedValue(1);
+    prisma.customer.findMany.mockResolvedValue([
+      { id: 'customer-1', companyId: 'company-1' },
+    ]);
     importQueue.add.mockResolvedValue({});
 
     await service.enqueueCsvImport(
@@ -151,11 +201,13 @@ describe('CustomSendListsService', () => {
       companyId: 'company-1',
       deletedAt: null,
     });
-    prisma.customer.count.mockResolvedValue(1);
+    prisma.customer.findMany.mockResolvedValue([
+      { id: 'customer-new', companyId: 'company-1' },
+    ]);
     repository.countMembers.mockResolvedValue(3);
 
     const result = await service.updateMembers('company-1', 'list-1', {
-      addCustomerIds: ['customer-new'],
+      addCustomerIds: ['customer-new', 'deleted'],
       removeCustomerIds: ['customer-old'],
     });
 
@@ -164,7 +216,7 @@ describe('CustomSendListsService', () => {
       ['customer-new'],
       ['customer-old'],
     );
-    expect(result).toEqual({ memberCount: 3 });
+    expect(result).toEqual({ memberCount: 3, ignoredCustomerCount: 1 });
   });
 
   it('does not enqueue CSV rows for a list from another company', async () => {

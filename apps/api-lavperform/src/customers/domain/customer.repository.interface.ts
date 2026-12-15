@@ -25,6 +25,11 @@ export interface ICustomerRepository extends IRepository<Customer> {
     totalCustomersBySegmentation(companyId: string): Promise<any[]>; // Using any[] for now to match service logic, can be refined
     createWithAddress(data: Partial<Customer>, addressData: any): Promise<Customer>;
     updateWithAddress(id: string, data: Partial<Customer>, addressData: any): Promise<Customer>;
+    findIds(companyId: string, search?: string): Promise<string[]>;
+    deleteMany(
+        companyId: string,
+        ids: string[],
+    ): Promise<{ deleted: number; skippedWithMessages: number }>;
     deleteWithAddress(id: string, addressId: string): Promise<Customer>;
     getLifeTimeValueByCustomer(customerId: string): Promise<number>;
     getTotalOrdersByCustomer(customerId: string): Promise<number>;

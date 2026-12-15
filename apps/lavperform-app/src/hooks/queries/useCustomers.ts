@@ -188,6 +188,40 @@ export function useDeleteCustomer() {
     onSuccess: (_data, variables) => {
       // Invalida lista de clientes, resumo e dashboard
       invalidateQueries.customersList(variables.companyId)
+      invalidateQueries.customSendLists()
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.customers.summary(variables.companyId),
+      })
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.dashboard.customers(variables.companyId),
+      })
+    },
+  })
+}
+
+/**
+ * Hook para deletar vários clientes de uma vez
+ */
+export function useBulkDeleteCustomers() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async ({
+      companyId,
+      customerIds,
+    }: {
+      companyId: string
+      customerIds: string[]
+    }) => {
+      const response = await customerService.bulkDeleteCustomers(
+        companyId,
+        customerIds
+      )
+      return response.data
+    },
+    onSuccess: (_data, variables) => {
+      invalidateQueries.customersList(variables.companyId)
+      invalidateQueries.customSendLists()
       queryClient.invalidateQueries({
         queryKey: queryKeys.customers.summary(variables.companyId),
       })

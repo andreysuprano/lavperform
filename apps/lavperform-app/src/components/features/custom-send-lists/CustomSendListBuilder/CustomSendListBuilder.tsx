@@ -8,6 +8,7 @@ import {
   Icon,
   Input,
   InputGroup,
+  NativeSelect,
   RadioGroup,
   Stack,
   Table,
@@ -27,6 +28,7 @@ import {
   useUpdateCustomSendList,
   useUpdateCustomSendListMembers,
 } from '@/hooks/queries/useCustomSendLists'
+import { customerService } from '@/services'
 import type { CustomSendList, ImportCustomSendListCustomer } from '@/types'
 import { formatTelefone } from '@/utils/mask'
 
@@ -34,6 +36,8 @@ import {
   downloadCustomSendListCsvTemplate,
   parseCustomSendListCsv,
 } from './customSendListCsv'
+
+const PAGE_SIZES = [50, 100]
 
 type Props = {
   list?: CustomSendList
@@ -50,6 +54,7 @@ export function CustomSendListBuilder({ list, onCancel, onSaved }: Props) {
   const [searchQuery, setSearchQuery] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(PAGE_SIZES[0])
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [initialMemberIds, setInitialMemberIds] = useState<Set<string>>(
     new Set(),
@@ -61,6 +66,7 @@ export function CustomSendListBuilder({ list, onCancel, onSaved }: Props) {
   const [importMode, setImportMode] = useState<'ADD' | 'REPLACE'>('ADD')
   const [isParsingCsv, setIsParsingCsv] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  const [isSelectingAll, setIsSelectingAll] = useState(false)
   const initializedMembers = useRef(false)
 
   const createList = useCreateCustomSendList()
@@ -75,7 +81,7 @@ export function CustomSendListBuilder({ list, onCancel, onSaved }: Props) {
     companyId,
     {
       page,
-      limit: 50,
+      limit: pageSize,
       name: debouncedSearch || undefined,
       orderBy: 'name',
       orderDirection: 'asc',
@@ -117,6 +123,30 @@ export function CustomSendListBuilder({ list, onCancel, onSaved }: Props) {
       }
       return next
     })
+  }
+
+  // Com busca ativa, soma à seleção apenas os clientes encontrados.
+  const handleSelectAll = async () => {
+    if (!companyId) return
+
+    setIsSelectingAll(true)
+    try {
+      const { data } = await customerService.listCustomerIds(
+        companyId,
+        debouncedSearch || undefined,
+      )
+      setSelectedIds((prev) => new Set([...prev, ...data.customerIds]))
+    } catch (error: any) {
+      toaster.create({
+        title: 'Erro ao selecionar clientes',
+        description:
+          error?.response?.data?.message ?? 'Tente novamente mais tarde.',
+        type: 'error',
+        closable: true,
+      })
+    } finally {
+      setIsSelectingAll(false)
+    }
   }
 
   const allOnPageSelected =
@@ -197,6 +227,7 @@ export function CustomSendListBuilder({ list, onCancel, onSaved }: Props) {
       const customerIds = Array.from(selectedIds)
 
       let savedListId: string
+      let ignoredCustomerCount = 0
 
       if (list?.id) {
         await updateList.mutateAsync({
@@ -218,11 +249,12 @@ export function CustomSendListBuilder({ list, onCancel, onSaved }: Props) {
             (id) => !selectedIds.has(id),
           )
           if (addCustomerIds.length > 0 || removeCustomerIds.length > 0) {
-            await updateMembers.mutateAsync({
+            const updated = await updateMembers.mutateAsync({
               companyId,
               listId: list.id,
               data: { addCustomerIds, removeCustomerIds },
             })
+            ignoredCustomerCount = updated.ignoredCustomerCount ?? 0
           }
         }
         savedListId = list.id
@@ -236,6 +268,16 @@ export function CustomSendListBuilder({ list, onCancel, onSaved }: Props) {
           },
         })
         savedListId = created.id
+        ignoredCustomerCount = created.ignoredCustomerCount ?? 0
+      }
+
+      if (ignoredCustomerCount > 0) {
+        toaster.create({
+          title: 'Alguns clientes ficaram de fora',
+          description: `${ignoredCustomerCount} cliente(s) selecionado(s) não existem mais na base e foram ignorados.`,
+          type: 'warning',
+          closable: true,
+        })
       }
 
       if (csvCustomers.length > 0) {
@@ -329,10 +371,35 @@ export function CustomSendListBuilder({ list, onCancel, onSaved }: Props) {
           />
         </Field.Root>
         <HStack flexWrap="wrap" gap={2} justify="space-between">
-          <Text color="fg.muted" fontSize="sm">
-            {selectedIds.size}{' '}
-            {selectedIds.size === 1 ? 'cliente selecionado' : 'clientes selecionados'}
-          </Text>
+          <HStack flexWrap="wrap" gap={2}>
+            <Text color="fg.muted" fontSize="sm">
+              {selectedIds.size}{' '}
+              {selectedIds.size === 1 ? 'cliente selecionado' : 'clientes selecionados'}
+            </Text>
+            {meta && meta.total > 0 ? (
+              <Button
+                disabled={isSaving || searchQuery !== debouncedSearch}
+                loading={isSelectingAll}
+                onClick={handleSelectAll}
+                size="xs"
+                variant="outline"
+              >
+                {debouncedSearch
+                  ? `Selecionar todos os encontrados (${meta.total})`
+                  : `Selecionar todos os clientes (${meta.total})`}
+              </Button>
+            ) : null}
+            {selectedIds.size > 0 ? (
+              <Button
+                disabled={isSaving || isSelectingAll}
+                onClick={() => setSelectedIds(new Set())}
+                size="xs"
+                variant="ghost"
+              >
+                Limpar seleção
+              </Button>
+            ) : null}
+          </HStack>
           <HStack gap={2}>
             <Button
               onClick={downloadCustomSendListCsvTemplate}
@@ -466,8 +533,8 @@ export function CustomSendListBuilder({ list, onCancel, onSaved }: Props) {
         )}
       </Box>
 
-      {meta && meta.totalPages > 1 ? (
-        <HStack flexShrink={0} justify="space-between">
+      {meta && meta.total > PAGE_SIZES[0] ? (
+        <HStack flexShrink={0} flexWrap="wrap" justify="space-between">
           <Button
             disabled={page <= 1}
             onClick={() => setPage((current) => Math.max(1, current - 1))}
@@ -476,9 +543,28 @@ export function CustomSendListBuilder({ list, onCancel, onSaved }: Props) {
           >
             Anterior
           </Button>
-          <Text color="fg.muted" fontSize="sm">
-            Página {page} de {meta.totalPages}
-          </Text>
+          <HStack gap={3}>
+            <Text color="fg.muted" fontSize="sm">
+              Página {page} de {meta.totalPages}
+            </Text>
+            <NativeSelect.Root size="sm" w="auto">
+              <NativeSelect.Field
+                aria-label="Clientes por página"
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value))
+                  setPage(1)
+                }}
+                value={pageSize}
+              >
+                {PAGE_SIZES.map((size) => (
+                  <option key={size} value={size}>
+                    {size} por página
+                  </option>
+                ))}
+              </NativeSelect.Field>
+              <NativeSelect.Indicator />
+            </NativeSelect.Root>
+          </HStack>
           <Button
             disabled={page >= meta.totalPages}
             onClick={() =>
@@ -504,7 +590,7 @@ export function CustomSendListBuilder({ list, onCancel, onSaved }: Props) {
         <Button onClick={onCancel} variant="ghost">
           Cancelar
         </Button>
-        <Button loading={isSaving} onClick={handleSave}>
+        <Button disabled={isSelectingAll} loading={isSaving} onClick={handleSave}>
           Salvar lista
         </Button>
       </HStack>

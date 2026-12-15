@@ -1,4 +1,5 @@
 import type {
+  BulkDeleteCustomersResponse,
   CustomerBehavior,
   CustomerFormData,
   CustomerHistoryEvent,
@@ -251,6 +252,20 @@ export const customerService = {
   async deleteCustomer(companyId: string, customerId: string) {
     return await client.delete(
       `/companies/${companyId}/customers/${customerId}`
+    )
+  },
+
+  async listCustomerIds(companyId: string, name?: string) {
+    return await client.get<{ customerIds: string[] }>(
+      `/companies/${companyId}/customers/ids`,
+      { params: { name } }
+    )
+  },
+
+  async bulkDeleteCustomers(companyId: string, customerIds: string[]) {
+    return await client.post<BulkDeleteCustomersResponse>(
+      `/companies/${companyId}/customers/bulk-delete`,
+      { customerIds }
     )
   },
 
