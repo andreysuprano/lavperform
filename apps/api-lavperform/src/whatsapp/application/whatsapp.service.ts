@@ -39,6 +39,29 @@ export class WhatsappService {
       .replace(/(^-|-$)/g, '');
   }
 
+  /** Pede um novo QR Code; retorna null se a instância não existe mais na UAZAPI. */
+  private async reconnectInstance(token: string) {
+    try {
+      return await this.uazapiClient.connectInstance(token);
+    } catch (error) {
+      if (await this.isMissingOnUazapi(token)) return null;
+      throw error;
+    }
+  }
+
+  /**
+   * Só confirma a ausência com uma listagem válida. Na dúvida (erro ou lista
+   * vazia) retorna false, para não recriar nem apagar por falha temporária.
+   */
+  private async isMissingOnUazapi(token: string): Promise<boolean> {
+    try {
+      const instances = await this.uazapiClient.getAllInstances();
+      return instances.length > 0 && !instances.some((item) => item.token === token);
+    } catch {
+      return false;
+    }
+  }
+
   async createCompanyInstance(companyId: string): Promise<CreateCompanyInstanceResponseDto> {
     // Busca os dados da empresa
     const company = await this.companyRepository.findById(companyId);
@@ -47,8 +70,8 @@ export class WhatsappService {
       throw new NotFoundException('Empresa não encontrada');
     }
 
-    // Verifica se já existe uma instância ativa para a empresa
-    const existingInstance = await this.whatsappInstanceRepository.findActiveByCompanyId(companyId);
+    // Só existe um registro por empresa: se houver, mesmo desconectado, ele é reaproveitado
+    const existingInstance = await this.whatsappInstanceRepository.findByCompanyId(companyId);
 
     if (existingInstance) {
       if (existingInstance.status === WhatsappInstanceStatus.CONNECTED) {
@@ -61,16 +84,26 @@ export class WhatsappService {
           message: ''
         };
       }
-      const connectionInfo = await this.uazapiClient.connectInstance(existingInstance.token);
 
-      return {
-        instanceId: existingInstance.id,
-        qrcode: connectionInfo.instance.qrcode,
-        pairingCode: connectionInfo.instance.paircode,
-        code: connectionInfo.instance.qrcode,
-        status: existingInstance.status,
-        message: ''
-      };
+      const connectionInfo = await this.reconnectInstance(existingInstance.token);
+
+      if (connectionInfo) {
+        if (existingInstance.status !== WhatsappInstanceStatus.PENDING) {
+          await this.whatsappInstanceRepository.updateStatus(
+            existingInstance.id,
+            WhatsappInstanceStatus.PENDING,
+          );
+        }
+
+        return {
+          instanceId: existingInstance.id,
+          qrcode: connectionInfo.instance.qrcode,
+          pairingCode: connectionInfo.instance.paircode,
+          code: connectionInfo.instance.qrcode,
+          status: WhatsappInstanceStatus.PENDING,
+          message: ''
+        };
+      }
     }
 
     // Gera o nome da instância baseado no nome da empresa
@@ -93,13 +126,19 @@ export class WhatsappService {
     );
 
     // Salva a instância no banco de dados
-    const instance = await this.whatsappInstanceRepository.create({
-      name: instanceName,
-      status: WhatsappInstanceStatus.PENDING,
-      token: uazapiInstance.token,
-      phoneNumber: '',
-      companyId: companyId
-    });
+    const instance = existingInstance
+      ? await this.whatsappInstanceRepository.update(existingInstance.id, {
+          name: instanceName,
+          status: WhatsappInstanceStatus.PENDING,
+          token: uazapiInstance.token,
+        })
+      : await this.whatsappInstanceRepository.create({
+          name: instanceName,
+          status: WhatsappInstanceStatus.PENDING,
+          token: uazapiInstance.token,
+          phoneNumber: '',
+          companyId: companyId
+        });
 
     await this.snapshotService.upsertFromEvent({
       companyId,
@@ -236,7 +275,12 @@ export class WhatsappService {
 
     try {
       // Deleta a instância na Evolution API
-      await this.uazapiClient.deleteInstance(instance.token);
+      try {
+        await this.uazapiClient.deleteInstance(instance.token);
+      } catch (error) {
+        // Se a UAZAPI já apagou a instância, segue para limpar o nosso registro
+        if (!(await this.isMissingOnUazapi(instance.token))) throw error;
+      }
 
       // Deleta a instância no banco de dados
       await this.whatsappInstanceRepository.delete(instance.id);

@@ -8,6 +8,7 @@ describe('WhatsappService', () => {
     connectInstance: jest.fn(),
     getConnectionState: jest.fn(),
     deleteInstance: jest.fn(),
+    getAllInstances: jest.fn(),
     sendMessageWithImage: jest.fn(),
     sendTextMessage: jest.fn(),
     sendTyping: jest.fn(),
@@ -20,7 +21,6 @@ describe('WhatsappService', () => {
     findAll: jest.fn(),
     findById: jest.fn(),
     findByCompanyId: jest.fn(),
-    findActiveByCompanyId: jest.fn(),
     update: jest.fn(),
     updateStatus: jest.fn(),
     delete: jest.fn(),
@@ -93,7 +93,7 @@ describe('WhatsappService', () => {
 
     it('returns connection info for an existing connected instance', async () => {
       companyRepository.findById = jest.fn().mockResolvedValue({ id: 'comp1', name: 'Comp X' });
-      whatsappInstanceRepository.findActiveByCompanyId = jest.fn().mockResolvedValue({
+      whatsappInstanceRepository.findByCompanyId = jest.fn().mockResolvedValue({
         id: 'inst1',
         token: 'tok1',
         status: WhatsappInstanceStatus.CONNECTED,
@@ -114,7 +114,7 @@ describe('WhatsappService', () => {
 
     it('reuses pending instance and requests a new connection', async () => {
       companyRepository.findById = jest.fn().mockResolvedValue({ id: 'comp1', name: 'Comp X' });
-      whatsappInstanceRepository.findActiveByCompanyId = jest.fn().mockResolvedValue({
+      whatsappInstanceRepository.findByCompanyId = jest.fn().mockResolvedValue({
         id: 'inst1',
         token: 'tok1',
         status: WhatsappInstanceStatus.PENDING,
@@ -138,7 +138,7 @@ describe('WhatsappService', () => {
 
     it('creates instance and returns connection info', async () => {
       companyRepository.findById = jest.fn().mockResolvedValue({ id: 'comp1', name: 'Comp X' });
-      whatsappInstanceRepository.findActiveByCompanyId = jest.fn().mockResolvedValue(null);
+      whatsappInstanceRepository.findByCompanyId = jest.fn().mockResolvedValue(null);
       uazapiClient.createInstance = jest
         .fn()
         .mockResolvedValue({ token: 'new-tok', info: 'scan' });
@@ -167,9 +167,72 @@ describe('WhatsappService', () => {
       });
     });
 
+    describe('with a disconnected instance', () => {
+      beforeEach(() => {
+        companyRepository.findById = jest.fn().mockResolvedValue({ id: 'comp1', name: 'Comp X' });
+        whatsappInstanceRepository.findByCompanyId = jest.fn().mockResolvedValue({
+          id: 'inst1',
+          token: 'old-tok',
+          status: WhatsappInstanceStatus.DISCONNECTED,
+        });
+        whatsappInstanceRepository.create = jest.fn();
+        whatsappInstanceRepository.update = jest.fn().mockResolvedValue({
+          id: 'inst1',
+          status: WhatsappInstanceStatus.PENDING,
+        });
+        uazapiClient.createInstance = jest.fn().mockResolvedValue({ token: 'new-tok', info: 'scan' });
+      });
+
+      it('reuses it when it still exists on Uazapi', async () => {
+        uazapiClient.connectInstance = jest
+          .fn()
+          .mockResolvedValue({ instance: { qrcode: 'qr', paircode: 'pair' } });
+
+        const result = await service.createCompanyInstance('comp1');
+
+        expect(uazapiClient.connectInstance).toHaveBeenCalledWith('old-tok');
+        expect(uazapiClient.createInstance).not.toHaveBeenCalled();
+        expect(whatsappInstanceRepository.updateStatus).toHaveBeenCalledWith(
+          'inst1',
+          WhatsappInstanceStatus.PENDING,
+        );
+        expect(result).toMatchObject({ qrcode: 'qr', status: WhatsappInstanceStatus.PENDING });
+      });
+
+      it('recreates it on the same record when Uazapi no longer has it', async () => {
+        uazapiClient.connectInstance = jest
+          .fn()
+          .mockRejectedValueOnce(new Error('invalid token'))
+          .mockResolvedValue({ instance: { qrcode: 'qr', paircode: 'pair' } });
+        uazapiClient.getAllInstances = jest.fn().mockResolvedValue([{ token: 'other' }]);
+
+        const result = await service.createCompanyInstance('comp1');
+
+        expect(whatsappInstanceRepository.update).toHaveBeenCalledWith(
+          'inst1',
+          expect.objectContaining({ token: 'new-tok', status: WhatsappInstanceStatus.PENDING }),
+        );
+        expect(whatsappInstanceRepository.create).not.toHaveBeenCalled();
+        expect(uazapiClient.connectInstance).toHaveBeenLastCalledWith('new-tok');
+        expect(result).toMatchObject({ instanceId: 'inst1', qrcode: 'qr' });
+      });
+
+      it.each([
+        ['it is still listed', () => Promise.resolve([{ token: 'old-tok' }])],
+        ['the list is empty', () => Promise.resolve([])],
+        ['the list fails', () => Promise.reject(new Error('offline'))],
+      ])('does not recreate it when %s', async (_case, list) => {
+        uazapiClient.connectInstance = jest.fn().mockRejectedValue(new Error('timeout'));
+        uazapiClient.getAllInstances = jest.fn().mockImplementation(list);
+
+        await expect(service.createCompanyInstance('comp1')).rejects.toThrow('timeout');
+        expect(uazapiClient.createInstance).not.toHaveBeenCalled();
+      });
+    });
+
     it('rethrows error from Uazapi client', async () => {
       companyRepository.findById = jest.fn().mockResolvedValue({ id: 'comp1', name: 'Comp X' });
-      whatsappInstanceRepository.findActiveByCompanyId = jest.fn().mockResolvedValue(null);
+      whatsappInstanceRepository.findByCompanyId = jest.fn().mockResolvedValue(null);
       uazapiClient.createInstance = jest.fn().mockRejectedValue(new Error('uz-fail'));
 
       await expect(service.createCompanyInstance('comp1')).rejects.toThrow('uz-fail');
@@ -444,9 +507,22 @@ describe('WhatsappService', () => {
       expect(whatsappInstanceRepository.delete).toHaveBeenCalledWith('inst1');
     });
 
+    it('deletes locally when Uazapi no longer has the instance', async () => {
+      whatsappInstanceRepository.findByCompanyId = jest.fn().mockResolvedValue({ id: 'inst1', token: 'tok' });
+      uazapiClient.deleteInstance = jest.fn().mockRejectedValue(new Error('invalid token'));
+      uazapiClient.getAllInstances = jest.fn().mockResolvedValue([{ token: 'other' }]);
+      whatsappInstanceRepository.delete = jest.fn().mockResolvedValue(undefined);
+
+      await service.deleteInstance('comp1');
+
+      expect(whatsappInstanceRepository.delete).toHaveBeenCalledWith('inst1');
+      expect(snapshotService.markAbsent).toHaveBeenCalledWith('comp1');
+    });
+
     it('propagates errors when deletion fails', async () => {
       whatsappInstanceRepository.findByCompanyId = jest.fn().mockResolvedValue({ id: 'inst1', token: 'tok' });
       uazapiClient.deleteInstance = jest.fn().mockRejectedValue(new Error('fail'));
+      uazapiClient.getAllInstances = jest.fn().mockResolvedValue([{ token: 'tok' }]);
 
       await expect(service.deleteInstance('comp1')).rejects.toThrow('Erro ao deletar instância: fail');
     });
