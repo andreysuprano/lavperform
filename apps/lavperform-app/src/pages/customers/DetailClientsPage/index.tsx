@@ -53,6 +53,7 @@ import { Tooltip } from '@/components/ui/tooltip'
 import { useAuth } from '@/context/AuthContext'
 import { useBulkDeleteCustomers, useCustomers } from '@/hooks/queries'
 import { useWhatsAppManager } from '@/hooks/useWhatsAppManager'
+import { invalidateQueries } from '@/lib/react-query'
 import { customerService } from '@/services'
 import type { Customer } from '@/types'
 import type { RfvSegmentCategory } from '@/utils/constants/rfvMatrix/categories'
@@ -281,6 +282,20 @@ export function CustomerTableSection({
         selectedCompany.id,
         listFilters
       )
+      // Mais ids que o total exibido: os filtros não foram aplicados (ex.: API em
+      // versão anterior durante o deploy) ou a lista mudou. Selecionar aqui
+      // permitiria excluir clientes que o usuário não está vendo.
+      if (all.customerIds.length > (meta?.total ?? 0)) {
+        invalidateQueries.customersList(selectedCompany.id)
+        toaster.create({
+          title: 'Não foi possível selecionar a lista inteira',
+          description:
+            'A lista mudou ou o sistema está sendo atualizado. Tente novamente em alguns instantes.',
+          type: 'warning',
+          closable: true,
+        })
+        return
+      }
       setSelectedIds(new Set(all.customerIds))
     } catch (error: any) {
       toaster.create({
