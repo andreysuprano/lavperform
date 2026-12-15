@@ -95,6 +95,23 @@ describe('seleção de clientes', () => {
     )
   }, 20_000)
 
+  it('não seleciona quando a API devolve mais clientes do que a lista filtrada', async () => {
+    const listIds = vi.spyOn(customerService, 'listCustomerIds').mockResolvedValue({
+      data: { customerIds: Array.from({ length: 121 }, (_, i) => `c${i}`) },
+    } as any)
+    renderUi(<CustomerTableSection rfvClassifications={RFV} />)
+
+    fireEvent.click(await screen.findByLabelText('Selecionar Ana'))
+    expect(await screen.findByText('1 cliente selecionado')).toBeInTheDocument()
+
+    const selectAll = screen.getByLabelText('Selecionar todos os clientes da lista')
+    fireEvent.click(selectAll)
+    await waitFor(() => expect(listIds).toHaveBeenCalled())
+    await waitFor(() => expect(selectAll).toBeEnabled())
+
+    expect(screen.getByText('1 cliente selecionado')).toBeInTheDocument()
+  }, 20_000)
+
   it('seleciona todos os clientes da base ou só os encontrados na busca', async () => {
     const listIds = vi
       .spyOn(customerService, 'listCustomerIds')
