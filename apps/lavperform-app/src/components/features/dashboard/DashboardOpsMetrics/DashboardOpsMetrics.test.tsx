@@ -17,14 +17,6 @@ vi.mock('@/context/AuthContext', () => ({
 }))
 
 vi.mock('@/hooks/queries', () => ({
-  useDashboardCustomers: () => ({
-    data: {
-      activeCustomers: 10,
-      inactiveCustomers: 3,
-      newCustomers: 2,
-    },
-    isLoading: false,
-  }),
   useDashboardPerformance: () => ({
     data: {
       summary: {
@@ -65,7 +57,7 @@ describe('DashboardOpsMetrics', () => {
   afterEach(() => {
     cleanup()
   })
-  it('renders six metric cards with daily cycles as third slot', () => {
+  it('renders only the daily cards with cycles as third slot', () => {
     authState.selectedCompany.serviceModel = 'SELF_SERVICE'
     renderMetrics()
 
@@ -75,9 +67,6 @@ describe('DashboardOpsMetrics', () => {
       expect.stringContaining('Vendas do dia'),
       expect.stringContaining('Vendas do dia'),
       expect.stringContaining('Ciclos do dia'),
-      expect.stringContaining('Clientes ativos'),
-      expect.stringContaining('Reconquista'),
-      expect.stringContaining('Novos'),
     ])
   })
 
@@ -86,6 +75,11 @@ describe('DashboardOpsMetrics', () => {
     renderMetrics()
 
     expect(screen.queryByText(/Ciclos do dia/)).not.toBeInTheDocument()
-    expect(screen.getAllByTestId('metric-card')).toHaveLength(5)
+    expect(
+      screen.getAllByTestId('metric-card').map((node) => node.textContent),
+    ).toEqual([
+      expect.stringContaining('Vendas do dia'),
+      expect.stringContaining('Vendas do dia'),
+    ])
   })
 })

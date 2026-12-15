@@ -41,6 +41,11 @@ const CustomSendListsPage = lazy(() =>
     default: module.CustomSendListsPage,
   }))
 )
+const CustomerReportsPage = lazy(() =>
+  import('@/pages/customers/CustomerReportsPage').then((module) => ({
+    default: module.CustomerReportsPage,
+  }))
+)
 const CustomerInsightsPage = lazy(() =>
   import('@/pages/customers/CustomerInsightsPage').then((module) => ({
     default: module.CustomerInsightsPage,
@@ -354,6 +359,10 @@ export function PrivateRoutes() {
         <Route
           element={<BaseDeClientesPage />}
           path="/customers/CustomerBase"
+        />
+        <Route
+          element={<CustomerReportsPage />}
+          path="/customers/reports"
         />
         <Route
           element={<DetailClientsPage />}

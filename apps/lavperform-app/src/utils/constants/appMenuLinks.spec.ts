@@ -27,3 +27,22 @@ describe('menu de Redes Sociais oculto', () => {
     expect(isHiddenMenuHref('/dashboard')).toBe(false)
   })
 })
+
+describe('menu de Clientes', () => {
+  it('Clientes tem Relatórios depois de Base de clientes', () => {
+    const customers = MENU_ITEMS.find((item) => item.href === '/customers')
+
+    expect(customers?.links?.map((link) => link.href)).toEqual([
+      '/customers/insights',
+      '/customers/CustomerBase',
+      '/customers/reports',
+      '/customers/audiences',
+      '/customers/custom-send-lists',
+      '/customers/clientDetails',
+    ])
+    expect(
+      customers?.links?.find((link) => link.href === '/customers/reports')
+        ?.label
+    ).toBe('Relatórios')
+  })
+})
