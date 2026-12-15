@@ -4,7 +4,7 @@ import { LuMegaphone, LuMessageCircle, LuSend, LuTarget, LuUsers } from 'react-i
 
 import { resolveCampaignStatus } from '@/components/features/campaigns/recurring-campaign/RecurringCampaignList/recurringCampaignList.utils'
 import { useCampaigns } from '@/hooks/queries'
-import type { DashCustomersInsightsProps } from '@/types'
+import type { DashCustomersInsightsProps, RecurringCampaign } from '@/types'
 import {
   campaignMessagesSent,
   formatCampaignPeriod,
@@ -21,7 +21,7 @@ import { type DataSourceItem, HomeDataSources } from './HomeDataSources'
 import { HomeHero } from './HomeHero'
 import { HomeKpiRow, type KpiItem } from './HomeKpiRow'
 import { HomeNextActions } from './HomeNextActions'
-import { HomeRecentCampaigns } from './HomeRecentCampaigns'
+import { type CampaignsLoadState, HomeRecentCampaigns } from './HomeRecentCampaigns'
 import { HOME_MAIN_GRID, REVENUE_KPI, UPCOMING_SOURCES } from './homeSources'
 
 type HomeContactsViewProps = {
@@ -40,11 +40,7 @@ function recentCampaignsCaption(count: number): string {
   return `nas ${count} campanhas mais recentes`
 }
 
-function campaignsSource(
-  total: number,
-  running: number,
-  state: 'loading' | 'error' | 'ready',
-): DataSourceItem {
+function campaignsSource(total: number, running: number, state: CampaignsLoadState): DataSourceItem {
   const base = { id: 'campaigns', icon: LuMegaphone, title: 'Campanhas' }
   if (state === 'loading') return { ...base, status: 'active', description: 'Carregando…' }
   if (state === 'error') {
@@ -54,12 +50,34 @@ function campaignsSource(
     return {
       ...base,
       status: 'off',
-      description: 'Nenhuma ainda.',
+      badgeLabel: 'Nenhuma ainda',
+      description: 'Crie a primeira para ver quem volta.',
       action: { label: 'Criar campanha', href: newCampaignHref([]) },
     }
   }
   const created = total === 1 ? '1 criada' : `${formatCount(total)} criadas`
   return { ...base, status: 'active', description: `${created}, ${formatCount(running)} em andamento.` }
+}
+
+const REACH_LABEL = 'Alcance da campanha no ar'
+
+/** `live` undefined = campanhas ainda não carregadas (ou falharam); null = nenhuma no ar. */
+function reachKpi(
+  live: RecurringCampaign | null | undefined,
+  sent: number,
+  contacts: number,
+  unavailableCaption: string,
+): KpiItem {
+  const base = { id: 'reach', label: REACH_LABEL, icon: LuTarget }
+  if (live === undefined) return { ...base, value: '—', caption: unavailableCaption, muted: true }
+  if (live === null) return { ...base, value: '—', caption: 'nenhuma campanha no ar', muted: true }
+  const ratio = reachRatio(sent, contacts)
+  return {
+    ...base,
+    value: formatReach(ratio),
+    caption: `${formatCount(sent)} de ${formatCount(contacts)}`,
+    badge: ratio < LOW_REACH ? 'Baixo' : undefined,
+  }
 }
 
 /** Início de quem só tem contatos do WhatsApp: campanhas e alcance. */
@@ -68,12 +86,12 @@ function HomeContactsViewBase({ data, storeName, companyId }: HomeContactsViewPr
   const { data: campaignsData, isError } = useCampaigns(companyId)
   const campaigns = useMemo(() => campaignsData?.data ?? [], [campaignsData?.data])
   const total = campaignsData?.meta.total ?? 0
-  const campaignsState = campaignsData ? 'ready' : isError ? 'error' : 'loading'
+  const campaignsState: CampaignsLoadState = campaignsData ? 'ready' : isError ? 'error' : 'loading'
+  const unavailableCaption = campaignsState === 'error' ? 'não foi possível carregar' : 'carregando'
   const currentYear = new Date().getFullYear()
 
   const live = getLiveCampaign(campaigns)
   const liveSent = live ? campaignMessagesSent(live) : 0
-  const liveReach = reachRatio(liveSent, contacts)
   const running = campaigns.filter((c) => resolveCampaignStatus(c) === 'IN_PROGRESS').length
   const totalSent = campaigns.reduce((sum, c) => sum + campaignMessagesSent(c), 0)
 
@@ -102,26 +120,10 @@ function HomeContactsViewBase({ data, storeName, companyId }: HomeContactsViewPr
       id: 'sent',
       label: 'Mensagens enviadas',
       value: campaignsData ? formatCompactCount(totalSent) : '—',
-      caption: campaignsData ? recentCampaignsCaption(campaigns.length) : 'carregando',
+      caption: campaignsData ? recentCampaignsCaption(campaigns.length) : unavailableCaption,
       icon: LuSend,
     },
-    live
-      ? {
-          id: 'reach',
-          label: 'Alcance da campanha no ar',
-          value: formatReach(liveReach),
-          caption: `${formatCount(liveSent)} de ${formatCount(contacts)}`,
-          icon: LuTarget,
-          badge: liveReach < LOW_REACH ? 'Baixo' : undefined,
-        }
-      : {
-          id: 'reach',
-          label: 'Alcance da campanha no ar',
-          value: '—',
-          caption: 'nenhuma campanha no ar',
-          icon: LuTarget,
-          muted: true,
-        },
+    reachKpi(campaignsData ? live : undefined, liveSent, contacts, unavailableCaption),
     REVENUE_KPI,
   ]
 
@@ -151,6 +153,7 @@ function HomeContactsViewBase({ data, storeName, companyId }: HomeContactsViewPr
         <HomeRecentCampaigns
           campaigns={campaigns}
           contacts={contacts}
+          status={campaignsState}
         />
         <HomeNextActions
           actions={getContactsActions(campaigns, contacts)}

@@ -222,12 +222,43 @@ describe('Início', () => {
     }
     renderHome()
 
-    expect(screen.getByText('Nenhuma ainda.')).toBeInTheDocument()
+    expect(screen.getByText('Nenhuma ainda')).toBeInTheDocument()
+    expect(screen.getByText('Crie a primeira para ver quem volta.')).toBeInTheDocument()
+    expect(screen.queryByText('Não conectada')).not.toBeInTheDocument()
     expect(screen.queryByText('Campanha no ar agora')).not.toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'Criar campanha' })[0]).toHaveAttribute(
       'href',
       '/campaigns/recurring-campaigns?nova=1',
     )
+  })
+
+  it('contatos com campanhas carregando não diz que não há campanhas', () => {
+    state.insights = {
+      data: { summary: { ...zeroSummary, leads: 3534 }, segments: [seg('lead', 3534)] },
+      isError: false,
+    }
+    state.campaigns = { data: undefined, isLoading: true, isError: false }
+    renderHome()
+
+    expect(screen.getByText('Carregando…')).toBeInTheDocument()
+    expect(screen.queryByText('Nenhuma campanha ainda.')).not.toBeInTheDocument()
+    expect(screen.queryByText('nenhuma campanha no ar')).not.toBeInTheDocument()
+    expect(screen.getAllByText('carregando')).toHaveLength(2)
+  })
+
+  it('contatos com erro nas campanhas avisa em vez de dizer que não há', () => {
+    state.insights = {
+      data: { summary: { ...zeroSummary, leads: 3534 }, segments: [seg('lead', 3534)] },
+      isError: false,
+    }
+    state.campaigns = { data: undefined, isLoading: false, isError: true }
+    renderHome()
+
+    expect(screen.getAllByText('Não foi possível carregar as campanhas agora.')).toHaveLength(2)
+    expect(screen.queryByText('Nenhuma campanha ainda.')).not.toBeInTheDocument()
+    expect(screen.queryByText('nenhuma campanha no ar')).not.toBeInTheDocument()
+    expect(screen.queryByText('carregando')).not.toBeInTheDocument()
+    expect(screen.getAllByText('não foi possível carregar')).toHaveLength(2)
   })
 
   it('vazia: leva para Integrações', () => {

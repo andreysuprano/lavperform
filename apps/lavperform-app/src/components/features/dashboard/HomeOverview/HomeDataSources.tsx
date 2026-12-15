@@ -14,6 +14,8 @@ export type DataSourceItem = {
   status: DataSourceStatus
   description: string
   action?: { label: string; href: string }
+  /** Troca o texto do selo quando o padrão da situação não se aplica. */
+  badgeLabel?: string
 }
 
 const STATUS_BADGE: Record<DataSourceStatus, { label: string; palette: string }> = {
@@ -32,7 +34,7 @@ function HomeDataSourcesBase({ items }: { items: DataSourceItem[] }) {
         columns={{ base: 1, md: 2, xl: 4 }}
         gap={3}
       >
-        {items.map(({ action, description, icon: ItemIcon, id, status, title }) => {
+        {items.map(({ action, badgeLabel, description, icon: ItemIcon, id, status, title }) => {
           const badge = STATUS_BADGE[status]
           return (
             <Card.Root
@@ -65,7 +67,7 @@ function HomeDataSourcesBase({ items }: { items: DataSourceItem[] }) {
                     size="sm"
                     variant="subtle"
                   >
-                    {badge.label}
+                    {badgeLabel ?? badge.label}
                   </Badge>
                 </HStack>
                 <Box>

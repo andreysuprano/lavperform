@@ -39,11 +39,15 @@ function RecurringCampaignList() {
   )
 
   useEffect(() => {
+    // Sem pedido no link, não navega: setSearchParams sempre gera uma navegação.
+    if (
+      !searchParams.has(NEW_CAMPAIGN_PARAM) &&
+      !searchParams.has(RFV_SEARCH_PARAM)
+    ) {
+      return
+    }
     setSearchParams(
       (prev) => {
-        if (!prev.has(NEW_CAMPAIGN_PARAM) && !prev.has(RFV_SEARCH_PARAM)) {
-          return prev
-        }
         const next = new URLSearchParams(prev)
         next.delete(NEW_CAMPAIGN_PARAM)
         next.delete(RFV_SEARCH_PARAM)

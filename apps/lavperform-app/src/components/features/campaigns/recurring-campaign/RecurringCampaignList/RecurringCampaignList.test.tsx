@@ -41,7 +41,12 @@ vi.mock('../CreateRecurringCampaignForm/CreateRecurringCampaignForm', () => ({
 
 function SearchSpy() {
   const location = useLocation()
-  return <div data-testid="search">{location.search}</div>
+  return (
+    <>
+      <div data-testid="search">{location.search}</div>
+      <div data-testid="location-key">{location.key}</div>
+    </>
+  )
 }
 
 function renderAt(path: string) {
@@ -89,5 +94,12 @@ describe('RecurringCampaignList', () => {
     renderAt('/campaigns/recurring-campaigns')
 
     expect(screen.getByTestId('create')).toHaveAttribute('data-open', 'false')
+  })
+
+  it('sem pedido no link não navega de novo', () => {
+    renderAt('/campaigns/recurring-campaigns?page=2')
+
+    expect(screen.getByTestId('location-key')).toHaveTextContent('default')
+    expect(screen.getByTestId('search')).toHaveTextContent('?page=2')
   })
 })

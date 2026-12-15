@@ -1,4 +1,4 @@
-import { Badge, Box, Card, Flex, Stack, Text } from '@chakra-ui/react'
+import { Badge, Box, Card, Flex, Skeleton, Stack, Text } from '@chakra-ui/react'
 import { memo } from 'react'
 
 import { resolveCampaignStatus } from '@/components/features/campaigns/recurring-campaign/RecurringCampaignList/recurringCampaignList.utils'
@@ -16,13 +16,22 @@ import { formatCount } from '@/utils/dashboard/homeOverview'
 
 import { HomeSectionTitle, useHomeCardProps } from './homeCard'
 
+export type CampaignsLoadState = 'loading' | 'error' | 'ready'
+
 type HomeRecentCampaignsProps = {
   campaigns: RecurringCampaign[]
   contacts: number
   now?: Date
+  /** Enquanto carrega ou se a busca falha, não dá para dizer que não há campanhas. */
+  status?: CampaignsLoadState
 }
 
-function HomeRecentCampaignsBase({ campaigns, contacts, now }: HomeRecentCampaignsProps) {
+function HomeRecentCampaignsBase({
+  campaigns,
+  contacts,
+  now,
+  status = 'ready',
+}: HomeRecentCampaignsProps) {
   const { colorPalette } = useWhiteLabel()
   const cardProps = useHomeCardProps()
   const currentYear = (now ?? new Date()).getFullYear()
@@ -42,7 +51,23 @@ function HomeRecentCampaignsBase({ campaigns, contacts, now }: HomeRecentCampaig
           title="Campanhas recentes"
         />
 
-        {recent.length === 0 ? (
+        {status === 'loading' ? (
+          <Stack gap={3}>
+            {Array.from({ length: 3 }).map((_, idx) => (
+              <Skeleton
+                height="40px"
+                key={idx}
+              />
+            ))}
+          </Stack>
+        ) : status === 'error' ? (
+          <Text
+            color="fg.muted"
+            fontSize="sm"
+          >
+            Não foi possível carregar as campanhas agora.
+          </Text>
+        ) : recent.length === 0 ? (
           <Text
             color="fg.muted"
             fontSize="sm"
