@@ -21,7 +21,7 @@ const GRID_COLUMNS = { base: 1, sm: 2, lg: 4 }
 function DashboardBaseSnapshotBase() {
   const { selectedCompany } = useAuth()
   const navigate = useNavigate()
-  const { data, isLoading, isError } = useDashboardCustomers(
+  const { data, isError } = useDashboardCustomers(
     selectedCompany?.id
   )
 
@@ -33,7 +33,7 @@ function DashboardBaseSnapshotBase() {
   )
 
   const renderNumbers = () => {
-    if (isLoading) {
+    if (!data && !isError) {
       return (
         <SimpleGrid
           columns={GRID_COLUMNS}
@@ -50,7 +50,7 @@ function DashboardBaseSnapshotBase() {
       )
     }
 
-    if (isError || !data) {
+    if (!data) {
       return (
         <Text
           color="fg.muted"

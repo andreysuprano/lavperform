@@ -112,4 +112,14 @@ describe('DashboardBaseSnapshot', () => {
     ).toBeInTheDocument()
     expect(screen.queryAllByTestId('metric-card')).toHaveLength(0)
   })
+
+  it('mantém os números já carregados quando a atualização falha', () => {
+    customersState = { data: baseData, isLoading: false, isError: true }
+    renderSnapshot()
+
+    expect(screen.getAllByTestId('metric-card')).toHaveLength(4)
+    expect(
+      screen.queryByText('Não foi possível carregar a base agora.')
+    ).toBeNull()
+  })
 })

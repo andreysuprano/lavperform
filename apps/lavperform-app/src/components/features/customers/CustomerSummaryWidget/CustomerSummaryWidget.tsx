@@ -40,10 +40,14 @@ const CustomerSummaryWidgetComponent = ({
       {customersSummary.map((card, idx) => {
         const isSelected =
           selectedSegmentations?.includes(card.segmentation) ?? false
+        // Um segmento selecionado continua clicável mesmo zerado, para poder sair do filtro.
+        const canToggle = Boolean(
+          onSegmentationToggle && (card.count || isSelected)
+        )
         return (
           <Badge
             _hover={
-              onSegmentationToggle && card.count
+              canToggle
                 ? {
                     borderColor: colors.primary,
                     bg: 'bg.subtle',
@@ -59,8 +63,8 @@ const CustomerSummaryWidgetComponent = ({
             justifyContent="space-between"
             key={idx}
             onClick={
-              onSegmentationToggle && card.count
-                ? () => onSegmentationToggle(card.segmentation)
+              canToggle
+                ? () => onSegmentationToggle?.(card.segmentation)
                 : undefined
             }
             opacity={card.count ? 1 : 0.55}
