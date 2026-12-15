@@ -3,4 +3,5 @@ export { type DataSourceItem, type DataSourceStatus, HomeDataSources } from './H
 export { HomeHero, type HomeHeroAside } from './HomeHero'
 export { HomeKpiRow, type KpiItem } from './HomeKpiRow'
 export { HomeNextActions } from './HomeNextActions'
+export { HomeOverview } from './HomeOverview'
 export { HomeRecentCampaigns } from './HomeRecentCampaigns'

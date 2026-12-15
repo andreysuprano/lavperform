@@ -1,15 +1,9 @@
-import { Stack } from '@chakra-ui/react'
 import { RiDashboardLine } from 'react-icons/ri'
 
-import {
-  AppContentLayout,
-  DashboardBaseSnapshot,
-  DashboardHeroBanner,
-  DashboardPlatformShowcase,
-} from '@/components'
+import { AppContentLayout, HomeOverview } from '@/components'
 
 /**
- * Início como vitrine: base de clientes e recursos da plataforma.
+ * Início com os números da loja: quem pode voltar e o que fazer agora.
  * Os números do dia ficam em Clientes → Relatórios.
  */
 export function Home() {
@@ -18,11 +12,7 @@ export function Home() {
       icon={<RiDashboardLine />}
       title="Início"
     >
-      <Stack gap={8}>
-        <DashboardHeroBanner />
-        <DashboardBaseSnapshot />
-        <DashboardPlatformShowcase />
-      </Stack>
+      <HomeOverview />
     </AppContentLayout>
   )
 }
