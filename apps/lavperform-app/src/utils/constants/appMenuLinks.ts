@@ -9,6 +9,7 @@ import {
   LuClock,
   LuCoins,
   LuDollarSign,
+  LuFileChartColumn,
   LuLayoutTemplate,
   LuList,
   LuMapPin,
@@ -126,6 +127,11 @@ export const MENU_ITEMS = [
         label: 'Base de clientes',
         href: '/customers/CustomerBase',
         icon: LuUserRound,
+      },
+      {
+        label: 'Relatórios',
+        href: '/customers/reports',
+        icon: LuFileChartColumn,
       },
       {
         label: 'Audiências',

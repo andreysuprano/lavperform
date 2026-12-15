@@ -132,7 +132,7 @@ function DashboardHeroBannerBase() {
               lineHeight="1.45"
               maxW="42ch"
             >
-              Vendas do dia, saúde da base e atalhos para agir rápido.
+              Sua base, seus resultados e tudo o que a plataforma faz por você.
             </Text>
           </Stack>
         </Flex>

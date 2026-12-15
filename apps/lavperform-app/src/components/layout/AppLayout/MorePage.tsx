@@ -44,6 +44,7 @@ const MARKETING: Array<Omit<Row, 'icon'>> = [
 ]
 
 const OPERATIONS: Array<Omit<Row, 'icon'>> = [
+  { label: 'Clientes', href: '/customers', color: '#0d9488', section: true },
   { label: 'Clima e Tempo', href: '/whitelabel/weather', color: '#f59e0b' },
   { label: 'Integrações', href: '/integrations', color: '#64748b' },
 ]
