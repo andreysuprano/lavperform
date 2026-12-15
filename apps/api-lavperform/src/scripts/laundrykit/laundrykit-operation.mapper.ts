@@ -186,7 +186,9 @@ export function resolveLaundryKitGroupKey(operation: LaundryKitOperation): strin
   if (listId) return listId;
 
   const paymentId = operation.PAYMENT_ID?.trim();
-  if (paymentId && LIST_ID_PATTERN.test(paymentId)) return paymentId;
+  if (paymentId && (LIST_ID_PATTERN.test(paymentId) || /_PAY$/i.test(paymentId))) {
+    return paymentId;
+  }
 
   const acquirer =
     operation.PAYMENT?.ID?.trim() || operation.PAYMENT_AUTHORIZATION_CODE?.trim();

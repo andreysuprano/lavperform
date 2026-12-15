@@ -6,8 +6,11 @@ import { PublicApiOrderIngestionModule } from '../../public-api/orders/public-ap
 import { QUEUE_NAMES } from '../../common/queue/queue.constants';
 import { workerProviders } from '../../common/queue/worker-runtime.config';
 import { SessionRefreshModule } from '../session-refresh/session-refresh.module';
+import { WebhooksModule } from '../webhooks/webhooks.module';
 import { LaundryKitHistoryController } from './laundrykit-history.controller';
 import { LaundryKitSalesProcessor } from './laundrykit-sales.processor';
+import { LaundryKitWebhookController } from './laundrykit-webhook.controller';
+import { LaundryKitWebhookService } from './laundrykit-webhook.service';
 import { PartnerFeedService } from './partner-feed.service';
 import { PartnerFeedTasks } from './partner-feed.tasks';
 import { PartnerSalesClient } from './partner-sales.client';
@@ -17,6 +20,7 @@ import { PartnerSalesClient } from './partner-sales.client';
     PrismaModule,
     HttpModule,
     SessionRefreshModule,
+    WebhooksModule,
     PublicApiOrderIngestionModule,
     BullModule.registerQueue({
       name: QUEUE_NAMES.LAUNDRYKIT_SALES_IMPORT,
@@ -26,10 +30,11 @@ import { PartnerSalesClient } from './partner-sales.client';
       },
     }),
   ],
-  controllers: [LaundryKitHistoryController],
+  controllers: [LaundryKitHistoryController, LaundryKitWebhookController],
   providers: [
     PartnerSalesClient,
     PartnerFeedService,
+    LaundryKitWebhookService,
     ...workerProviders(PartnerFeedTasks, LaundryKitSalesProcessor),
   ],
   exports: [PartnerFeedService],
