@@ -1,6 +1,11 @@
+import { Stack } from '@chakra-ui/react'
 import { LuPlug } from 'react-icons/lu'
 
-import { AppContentLayout, CompanyIntegrationList } from '@/components'
+import {
+  AppContentLayout,
+  CompanyIntegrationList,
+  DashboardDataFreshness,
+} from '@/components'
 
 export const IntegrationPage = () => {
   return (
@@ -8,7 +13,10 @@ export const IntegrationPage = () => {
       icon={<LuPlug />}
       title="Integrações"
     >
-      <CompanyIntegrationList />
+      <Stack gap={4}>
+        <DashboardDataFreshness />
+        <CompanyIntegrationList />
+      </Stack>
     </AppContentLayout>
   )
 }
