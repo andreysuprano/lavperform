@@ -16,9 +16,13 @@ export type ShowcaseItem = {
 
 type ShowcaseRequirement = 'always' | 'traffic' | 'whitelabel'
 
-const SHOWCASE_ITEMS: Array<ShowcaseItem & { requires: ShowcaseRequirement }> =
-  [
-    {
+const SHOWCASE_ITEMS: Array<{
+  requires: ShowcaseRequirement
+  item: ShowcaseItem
+}> = [
+  {
+    requires: 'always',
+    item: {
       id: 'campaigns',
       title: 'Campanhas de fidelização',
       description:
@@ -26,9 +30,11 @@ const SHOWCASE_ITEMS: Array<ShowcaseItem & { requires: ShowcaseRequirement }> =
       cta: 'Criar campanha',
       href: '/campaigns/recurring-campaigns',
       icon: LuCalendarSync,
-      requires: 'always',
     },
-    {
+  },
+  {
+    requires: 'whitelabel',
+    item: {
       id: 'ai-agent',
       title: 'Agente de IA',
       description:
@@ -36,45 +42,53 @@ const SHOWCASE_ITEMS: Array<ShowcaseItem & { requires: ShowcaseRequirement }> =
       cta: 'Configurar agente',
       href: '/whitelabel/ai-agent',
       icon: LuBot,
-      requires: 'whitelabel',
     },
-    {
+  },
+  {
+    requires: 'always',
+    item: {
       id: 'channels',
       title: 'Canais de comunicação',
       description: 'Conecte o WhatsApp e fale com toda a base num só lugar.',
       cta: 'Ver canais',
       href: '/channels',
       icon: LuRadio,
-      requires: 'always',
     },
-    {
+  },
+  {
+    requires: 'traffic',
+    item: {
       id: 'traffic',
       title: 'Tráfego pago',
       description: 'Veja quantos clientes e vendas seus anúncios trazem.',
       cta: 'Ver tráfego',
       href: '/trafego',
       icon: LuMegaphone,
-      requires: 'traffic',
     },
-    {
+  },
+  {
+    requires: 'whitelabel',
+    item: {
       id: 'landing-page',
       title: 'Landing Page',
       description: 'Uma página da sua lavanderia pronta para receber clientes.',
       cta: 'Montar página',
       href: '/whitelabel/landing-page',
       icon: RiPagesLine,
-      requires: 'whitelabel',
     },
-    {
+  },
+  {
+    requires: 'always',
+    item: {
       id: 'academy',
       title: 'Academy',
       description: 'Aulas curtas para vender mais com a plataforma.',
       cta: 'Assistir aulas',
       href: ACADEMY_MENU_ITEM.href,
       icon: PiMonitorPlay,
-      requires: 'always',
     },
-  ]
+  },
+]
 
 export function getPlatformShowcaseItems(opts: {
   hasTrafficRead: boolean
@@ -84,5 +98,5 @@ export function getPlatformShowcaseItems(opts: {
     if (requires === 'traffic') return opts.hasTrafficRead
     if (requires === 'whitelabel') return opts.isWhitelabelActive
     return true
-  }).map(({ requires: _requires, ...item }) => item)
+  }).map(({ item }) => item)
 }

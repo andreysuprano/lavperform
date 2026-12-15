@@ -129,8 +129,4 @@ function DashboardBaseSnapshotBase() {
   )
 }
 
-const DashboardBaseSnapshot = memo(
-  DashboardBaseSnapshotBase
-) as typeof DashboardBaseSnapshotBase
-
-export { DashboardBaseSnapshot }
+export const DashboardBaseSnapshot = memo(DashboardBaseSnapshotBase)

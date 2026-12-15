@@ -63,59 +63,60 @@ function DashboardPlatformShowcaseBase() {
               borderColor: 'colorPalette.solid',
               bg: 'bg.subtle',
             }}
-            as={RouterLink}
+            asChild
             bg={phone ? cardBg : undefined}
             borderColor={phone ? cardBorder : undefined}
             colorPalette={colorPalette}
             key={id}
             size="sm"
-            to={href}
             transition="border-color 0.15s ease, background 0.15s ease"
           >
-            <Card.Body
-              alignItems="flex-start"
-              gap={3}
-              p={4}
-            >
-              <Box
-                bg="colorPalette.subtle"
-                borderRadius="md"
-                color="colorPalette.fg"
-                lineHeight={0}
-                p={2.5}
+            <RouterLink to={href}>
+              <Card.Body
+                alignItems="flex-start"
+                gap={3}
+                p={4}
               >
-                <Icon boxSize={5}>
-                  <ItemIcon />
-                </Icon>
-              </Box>
-              <Box flex={1}>
-                <Text
+                <Box
+                  bg="colorPalette.subtle"
+                  borderRadius="md"
+                  color="colorPalette.fg"
+                  lineHeight={0}
+                  p={2.5}
+                >
+                  <Icon boxSize={5}>
+                    <ItemIcon />
+                  </Icon>
+                </Box>
+                <Box flex={1}>
+                  <Text
+                    color="fg"
+                    fontSize="sm"
+                    fontWeight="semibold"
+                  >
+                    {title}
+                  </Text>
+                  <Text
+                    color="fg.muted"
+                    fontSize="sm"
+                    mt={0.5}
+                  >
+                    {description}
+                  </Text>
+                </Box>
+                <HStack
                   color="fg"
                   fontSize="sm"
-                  fontWeight="semibold"
+                  fontWeight="medium"
+                  gap={1.5}
                 >
-                  {title}
-                </Text>
-                <Text
-                  color="fg.muted"
-                  fontSize="sm"
-                  mt={0.5}
-                >
-                  {description}
-                </Text>
-              </Box>
-              <HStack
-                color="fg"
-                fontSize="sm"
-                fontWeight="medium"
-                gap={1.5}
-              >
-                <Text as="span">{cta}</Text>
-                <Icon boxSize={4}>
-                  <LuArrowRight />
-                </Icon>
-              </HStack>
-            </Card.Body>
+                  <Text as="span">{cta}</Text>
+                  <Icon boxSize={4}>
+                    <LuArrowRight />
+                  </Icon>
+                </HStack>
+              </Card.Body>
+            </RouterLink>
           </Card.Root>
         ))}
       </SimpleGrid>
@@ -123,8 +124,4 @@ function DashboardPlatformShowcaseBase() {
   )
 }
 
-const DashboardPlatformShowcase = memo(
-  DashboardPlatformShowcaseBase
-) as typeof DashboardPlatformShowcaseBase
-
-export { DashboardPlatformShowcase }
+export const DashboardPlatformShowcase = memo(DashboardPlatformShowcaseBase)
