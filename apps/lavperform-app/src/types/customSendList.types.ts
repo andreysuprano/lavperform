@@ -10,6 +10,8 @@ export interface CustomSendList {
   name: string
   description?: string | null
   memberCount?: number
+  /** Presente ao criar: clientes selecionados que não existiam mais. */
+  ignoredCustomerCount?: number
   members?: CustomSendListMember[]
   membersMeta?: {
     total: number
@@ -39,6 +41,11 @@ export interface ReplaceCustomSendListMembersRequest {
 export interface UpdateCustomSendListMembersRequest {
   addCustomerIds: string[]
   removeCustomerIds: string[]
+}
+
+export interface CustomSendListMembersResponse {
+  memberCount: number
+  ignoredCustomerCount: number
 }
 
 export interface CustomSendListsListResponse {

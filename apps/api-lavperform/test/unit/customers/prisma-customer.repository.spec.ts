@@ -53,6 +53,71 @@ describe('CustomerPrismaRepository', () => {
     });
   });
 
+  describe('findIds', () => {
+    it('devolve os ids da empresa com a mesma busca da listagem', async () => {
+      prisma.customer.findMany.mockResolvedValue([{ id: 'c1' }, { id: 'c2' }]);
+
+      expect(await repository.findIds('company-1', 'ana')).toEqual(['c1', 'c2']);
+      expect(prisma.customer.findMany).toHaveBeenCalledWith({
+        where: {
+          companyId: 'company-1',
+          OR: [
+            { name: { contains: 'ana', mode: 'insensitive' } },
+            { phone: { contains: 'ana', mode: 'insensitive' } },
+            { email: { contains: 'ana', mode: 'insensitive' } },
+          ],
+        },
+        select: { id: true },
+      });
+    });
+
+    it('sem busca, devolve todos os clientes da empresa', async () => {
+      await repository.findIds('company-1');
+      expect(prisma.customer.findMany).toHaveBeenCalledWith({
+        where: { companyId: 'company-1' },
+        select: { id: true },
+      });
+    });
+  });
+
+  describe('deleteMany', () => {
+    it('exclui só clientes da empresa sem mensagens e remove os endereços órfãos', async () => {
+      const tx = {
+        customer: {
+          findMany: jest.fn().mockResolvedValue([
+            { id: 'c1', addressId: 'a1', _count: { messages: 0 } },
+            { id: 'c2', addressId: null, _count: { messages: 0 } },
+            { id: 'c3', addressId: 'a3', _count: { messages: 2 } },
+          ]),
+          deleteMany: jest.fn().mockResolvedValue({ count: 2 }),
+        },
+        address: { deleteMany: jest.fn() },
+      };
+      const repo = new CustomerPrismaRepository({
+        $transaction: (fn: any) => fn(tx),
+      } as any);
+
+      const result = await repo.deleteMany('company-1', ['c1', 'c2', 'c3', 'gone']);
+
+      expect(tx.customer.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { companyId: 'company-1', id: { in: ['c1', 'c2', 'c3', 'gone'] } },
+        }),
+      );
+      expect(tx.customer.deleteMany).toHaveBeenCalledWith({
+        where: { companyId: 'company-1', id: { in: ['c1', 'c2'] } },
+      });
+      expect(tx.address.deleteMany).toHaveBeenCalledWith({
+        where: {
+          id: { in: ['a1'] },
+          company: { is: null },
+          customer: { is: null },
+        },
+      });
+      expect(result).toEqual({ deleted: 2, skippedWithMessages: 1 });
+    });
+  });
+
   describe('getTopBuyers', () => {
     const fewerCyclesCustomer = {
       id: 'cust-orders',

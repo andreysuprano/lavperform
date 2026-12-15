@@ -44,6 +44,11 @@ export interface Customer {
   origin?: string | null
 }
 
+export interface BulkDeleteCustomersResponse {
+  deleted: number
+  skippedWithMessages: number
+}
+
 export interface CustomerResponse {
   items: Customer[]
   meta: PaginationMeta

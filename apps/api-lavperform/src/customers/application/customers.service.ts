@@ -293,6 +293,14 @@ export class CustomersService {
     }
   }
 
+  async findIds(companyId: string, search?: string) {
+    return { customerIds: await this.customerRepository.findIds(companyId, search) };
+  }
+
+  async removeMany(companyId: string, customerIds: string[]) {
+    return this.customerRepository.deleteMany(companyId, [...new Set(customerIds)]);
+  }
+
   async importCustomers(companyId: string, customersData: CreateCustomerDto[] | { customers: CreateCustomerDto[] }) {
     if (!customersData) {
       throw new BadRequestException('Nenhum dado de cliente fornecido para importação.');
