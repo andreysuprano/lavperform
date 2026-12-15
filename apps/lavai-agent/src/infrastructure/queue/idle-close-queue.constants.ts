@@ -10,5 +10,5 @@ export interface IdleCloseJobData {
 }
 
 export function buildIdleCloseJobId(conversationId: string): string {
-  return `idle-close:${conversationId}`;
+  return `idle-close-${conversationId}`;
 }
