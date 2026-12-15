@@ -293,8 +293,8 @@ export class CustomersService {
     }
   }
 
-  async findIds(companyId: string, search?: string) {
-    return { customerIds: await this.customerRepository.findIds(companyId, search) };
+  async findIds(companyId: string, filters: CustomerPaginationDto) {
+    return { customerIds: await this.customerRepository.findIds({ ...filters, companyId }) };
   }
 
   async removeMany(companyId: string, customerIds: string[]) {

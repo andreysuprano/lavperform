@@ -3,7 +3,6 @@ import { CustomersService } from '../application/customers.service';
 import { CreateCustomerDto } from '../application/dto/create-customer.dto';
 import { UpdateCustomerDto } from '../application/dto/update-customer.dto';
 import { BulkDeleteCustomersDto } from '../application/dto/bulk-delete-customers.dto';
-import { CustomerIdsQueryDto } from '../application/dto/customer-ids-query.dto';
 import { PaginationDto } from '../../common/dto/pagination.dto';
 import { CustomerPaginationDto } from '../application/dto/customer-pagination.dto';
 import { TopBuyersQueryDto } from '../application/dto/top-buyers-query.dto';
@@ -61,10 +60,10 @@ export class CustomersController {
   }
 
   @Get('ids')
-  @ApiOperation({ summary: 'Listar os IDs de todos os clientes que atendem à busca' })
+  @ApiOperation({ summary: 'Listar os IDs de todos os clientes que atendem aos filtros da listagem' })
   @ApiResponse({ status: 200, description: 'IDs dos clientes, sem paginação' })
-  findIds(@Param('companyId') companyId: string, @Query() query: CustomerIdsQueryDto) {
-    return this.customersService.findIds(companyId, query.name);
+  findIds(@Param('companyId') companyId: string, @Query() filters: CustomerPaginationDto) {
+    return this.customersService.findIds(companyId, filters);
   }
 
   @Get('summary')

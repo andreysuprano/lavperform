@@ -53,6 +53,7 @@ import { Tooltip } from '@/components/ui/tooltip'
 import { useAuth } from '@/context/AuthContext'
 import { useBulkDeleteCustomers, useCustomers } from '@/hooks/queries'
 import { useWhatsAppManager } from '@/hooks/useWhatsAppManager'
+import { customerService } from '@/services'
 import type { Customer } from '@/types'
 import type { RfvSegmentCategory } from '@/utils/constants/rfvMatrix/categories'
 import {
@@ -205,6 +206,7 @@ export function CustomerTableSection({
     null
   )
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [isSelectingAll, setIsSelectingAll] = useState(false)
   const bulkDelete = useBulkDeleteCustomers()
   const [isWhatsAppModalOpen, setIsWhatsAppModalOpen] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -215,7 +217,7 @@ export function CustomerTableSection({
     setParams((prev) => ({ ...prev, page: 1 }))
   }, [rfvClassifications, filters])
 
-  const queryParams = useMemo(() => {
+  const listFilters = useMemo(() => {
     const hasFilter = rfvClassifications && rfvClassifications.length > 0
     const hasEmail = firstBool(filters.hasEmail)
     const hasBirthDate = firstBool(filters.hasBirthDate)
@@ -224,9 +226,6 @@ export function CustomerTableSection({
     const hasOrders = firstBool(filters.hasOrders)
 
     return {
-      ...params,
-      orderBy: filters.orderBy[0] ?? 'createdAt',
-      orderDirection: filters.orderDirection[0] ?? 'desc',
       ...(debouncedSearchQuery && { name: debouncedSearchQuery }),
       ...(hasFilter && { rfvClassification: rfvClassifications }),
       ...(hasEmail !== undefined && { hasEmail }),
@@ -238,7 +237,17 @@ export function CustomerTableSection({
       ...(whatsappVerified !== undefined && { whatsappVerified }),
       ...(hasOrders !== undefined && { hasOrders }),
     }
-  }, [params, debouncedSearchQuery, rfvClassifications, filters])
+  }, [debouncedSearchQuery, rfvClassifications, filters])
+
+  const queryParams = useMemo(
+    () => ({
+      ...params,
+      orderBy: filters.orderBy[0] ?? 'createdAt',
+      orderDirection: filters.orderDirection[0] ?? 'desc',
+      ...listFilters,
+    }),
+    [params, filters.orderBy, filters.orderDirection, listFilters]
+  )
 
   const { data, isLoading } = useCustomers(selectedCompany?.id, queryParams)
 
@@ -249,22 +258,47 @@ export function CustomerTableSection({
     setSelectedIds(new Set())
   }, [selectedCompany?.id])
 
-  const toggleSelection = (customerIds: string[], checked: boolean) => {
+  const toggleSelection = (customerId: string, checked: boolean) => {
     setSelectedIds((prev) => {
       const next = new Set(prev)
-      for (const id of customerIds) {
-        if (checked) next.add(id)
-        else next.delete(id)
-      }
+      if (checked) next.add(customerId)
+      else next.delete(customerId)
       return next
     })
   }
 
-  const selectedOnPage = customers.filter((item) =>
-    selectedIds.has(item.id)
-  ).length
-  const allOnPageSelected =
-    customers.length > 0 && selectedOnPage === customers.length
+  // Seleciona a lista inteira, em todas as páginas, respeitando busca e filtros.
+  const toggleSelectAll = async (checked: boolean) => {
+    if (!checked) {
+      setSelectedIds(new Set())
+      return
+    }
+    if (!selectedCompany?.id) return
+
+    setIsSelectingAll(true)
+    try {
+      const { data: all } = await customerService.listCustomerIds(
+        selectedCompany.id,
+        listFilters
+      )
+      setSelectedIds(new Set(all.customerIds))
+    } catch (error: any) {
+      toaster.create({
+        title: 'Erro ao selecionar clientes',
+        description:
+          error?.response?.data?.message || 'Tente novamente mais tarde',
+        type: 'error',
+        closable: true,
+      })
+    } finally {
+      setIsSelectingAll(false)
+    }
+  }
+
+  const allSelected =
+    customers.length > 0 &&
+    selectedIds.size >= (meta?.total ?? 0) &&
+    customers.every((item) => selectedIds.has(item.id))
 
   const handleBulkDelete = async () => {
     if (!selectedCompany?.id) return
@@ -748,17 +782,17 @@ export function CustomerTableSection({
               >
                 <Checkbox.Root
                   checked={
-                    allOnPageSelected ||
-                    (selectedOnPage > 0 ? 'indeterminate' : false)
+                    allSelected ||
+                    (selectedIds.size > 0 ? 'indeterminate' : false)
+                  }
+                  disabled={
+                    isSelectingAll || searchQuery !== debouncedSearchQuery
                   }
                   onCheckedChange={({ checked }) =>
-                    toggleSelection(
-                      customers.map((item) => item.id),
-                      checked === true
-                    )
+                    toggleSelectAll(checked === true)
                   }
                 >
-                  <Checkbox.HiddenInput aria-label="Selecionar todos da página" />
+                  <Checkbox.HiddenInput aria-label="Selecionar todos os clientes da lista" />
                   <Checkbox.Control />
                 </Checkbox.Root>
                 Nome
@@ -791,7 +825,7 @@ export function CustomerTableSection({
                   <Checkbox.Root
                     checked={selectedIds.has(item.id)}
                     onCheckedChange={({ checked }) =>
-                      toggleSelection([item.id], checked === true)
+                      toggleSelection(item.id, checked === true)
                     }
                   >
                     <Checkbox.HiddenInput

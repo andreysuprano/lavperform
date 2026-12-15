@@ -19,6 +19,8 @@ vi.mock('@/components/layout/AppLayout/useShellMode', () => ({
   useShellMode: () => 'desktop',
 }))
 
+const RFV = ['fiel']
+
 const customer = (id: string, name: string) => ({
   id,
   name,
@@ -66,25 +68,30 @@ describe('seleção de clientes', () => {
   })
 
   it('exclui em massa os clientes marcados, após confirmação, sem abrir o card', async () => {
-    renderUi(<CustomerTableSection />)
+    const listIds = vi
+      .spyOn(customerService, 'listCustomerIds')
+      .mockResolvedValue({ data: { customerIds: ['c1', 'c2', 'c3'] } } as any)
+    renderUi(<CustomerTableSection rfvClassifications={RFV} />)
 
     fireEvent.click(await screen.findByLabelText('Selecionar Ana'))
     expect(await screen.findByText('1 cliente selecionado')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByLabelText('Selecionar todos da página'))
-    expect(await screen.findByText('2 clientes selecionados')).toBeInTheDocument()
+    fireEvent.click(screen.getByLabelText('Selecionar todos os clientes da lista'))
+    expect(await screen.findByText('3 clientes selecionados')).toBeInTheDocument()
+    // Só os filtros ativos, sem paginação nem ordenação.
+    expect(listIds).toHaveBeenCalledWith('company-1', { rfvClassification: RFV })
 
     fireEvent.click(screen.getByRole('button', { name: 'Excluir selecionados' }))
-    expect(await screen.findByText('Excluir 2 clientes?')).toBeInTheDocument()
+    expect(await screen.findByText('Excluir 3 clientes?')).toBeInTheDocument()
     expect(bulkDelete).not.toHaveBeenCalled()
 
     fireEvent.click(await screen.findByRole('button', { name: 'Excluir' }))
     await waitFor(() =>
-      expect(bulkDelete).toHaveBeenCalledWith('company-1', ['c1', 'c2'])
+      expect(bulkDelete).toHaveBeenCalledWith('company-1', ['c1', 'c2', 'c3'])
     )
     await waitFor(() =>
-      expect(screen.queryByText('2 clientes selecionados')).not.toBeInTheDocument()
+      expect(screen.queryByText('3 clientes selecionados')).not.toBeInTheDocument()
     )
   }, 20_000)
 
@@ -92,8 +99,8 @@ describe('seleção de clientes', () => {
     const listIds = vi
       .spyOn(customerService, 'listCustomerIds')
       .mockImplementation(
-        async (_companyId, name) =>
-          ({ data: { customerIds: name ? ['c1'] : ['c1', 'c2', 'c3'] } }) as any
+        async (_companyId, filters) =>
+          ({ data: { customerIds: filters?.name ? ['c1'] : ['c1', 'c2', 'c3'] } }) as any
       )
     renderUi(<CustomSendListBuilder onCancel={vi.fn()} onSaved={vi.fn()} />)
 
@@ -114,7 +121,7 @@ describe('seleção de clientes', () => {
       })
     )
     expect(await screen.findByText('1 cliente selecionado')).toBeInTheDocument()
-    expect(listIds).toHaveBeenLastCalledWith('company-1', 'Ana')
+    expect(listIds).toHaveBeenLastCalledWith('company-1', { name: 'Ana' })
   }, 20_000)
 
   it('permite 100 clientes por página na lista personalizada', async () => {

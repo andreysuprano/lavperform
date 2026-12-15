@@ -54,27 +54,33 @@ describe('CustomerPrismaRepository', () => {
   });
 
   describe('findIds', () => {
-    it('devolve os ids da empresa com a mesma busca da listagem', async () => {
-      prisma.customer.findMany.mockResolvedValue([{ id: 'c1' }, { id: 'c2' }]);
+    it.each([
+      ['sem filtros', {}],
+      ['com busca', { name: 'ana' }],
+      [
+        'com filtros',
+        { rfvClassification: ['lead'], hasEmail: false, whatsappOptin: true },
+      ],
+    ])('seleciona exatamente o que a listagem filtra: %s', async (_nome, filters) => {
+      const count = jest.fn().mockResolvedValue(2);
+      const findMany = jest.fn().mockResolvedValue([]);
+      const repo = new CustomerPrismaRepository({
+        ...prisma,
+        customer: { findMany, count },
+      } as any);
 
-      expect(await repository.findIds('company-1', 'ana')).toEqual(['c1', 'c2']);
-      expect(prisma.customer.findMany).toHaveBeenCalledWith({
-        where: {
-          companyId: 'company-1',
-          OR: [
-            { name: { contains: 'ana', mode: 'insensitive' } },
-            { phone: { contains: 'ana', mode: 'insensitive' } },
-            { email: { contains: 'ana', mode: 'insensitive' } },
-          ],
-        },
-        select: { id: true },
-      });
-    });
+      await repo.findAll({ companyId: 'company-1', page: 2, limit: 5, ...filters });
+      const listWhere = findMany.mock.calls[0][0].where;
+      findMany.mockResolvedValue([{ id: 'c1' }, { id: 'c2' }]);
 
-    it('sem busca, devolve todos os clientes da empresa', async () => {
-      await repository.findIds('company-1');
-      expect(prisma.customer.findMany).toHaveBeenCalledWith({
-        where: { companyId: 'company-1' },
+      expect(await repo.findIds({ companyId: 'company-1', ...filters })).toEqual([
+        'c1',
+        'c2',
+      ]);
+      expect(listWhere.companyId).toBe('company-1');
+      expect(listWhere.AND?.length ?? 0).toBe(Object.keys(filters).length);
+      expect(findMany).toHaveBeenLastCalledWith({
+        where: listWhere,
         select: { id: true },
       });
     });
