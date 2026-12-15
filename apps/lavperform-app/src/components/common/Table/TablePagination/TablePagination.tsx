@@ -102,17 +102,22 @@ const TablePaginationComponent = <T,>({
             bg="bg"
             borderRadius="md"
             borderWidth={1}
-            maxW="220px"
           >
             <HStack gap="2">
               <Text
                 color="fg.muted"
+                display={{ base: 'none', sm: 'block' }}
                 fontSize="2xs"
-                textAlign="center"
+                ps={3}
+                whiteSpace="nowrap"
               >
                 Itens por página:
               </Text>
-              <Group attached>
+              <Group
+                aria-label="Itens por página"
+                attached
+                role="group"
+              >
                 {pageSizes.map((size) => (
                   <Button
                     borderWidth={0}
