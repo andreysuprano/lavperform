@@ -170,6 +170,6 @@ export class MessageBufferService implements OnModuleInit, OnModuleDestroy {
   }
 
   private buildHoldJobId(agentId: string, chatId: string): string {
-    return `${this.buildJobId(agentId, chatId)}:hold`;
+    return `${this.buildJobId(agentId, chatId)}-hold`;
   }
 }

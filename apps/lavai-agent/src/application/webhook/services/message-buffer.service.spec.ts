@@ -10,7 +10,8 @@ const mockRedis = {
 jest.mock('ioredis', () => jest.fn().mockImplementation(() => mockRedis));
 
 import { ConfigService } from '@nestjs/config';
-import { Queue } from 'bullmq';
+import { Job, Queue } from 'bullmq';
+import type { JobsOptions, MinimalQueue } from 'bullmq';
 import { BUFFER_JOB_NAME, MessageBufferService } from './message-buffer.service';
 
 const AGENT_ID = 'agent-1';
@@ -135,8 +136,25 @@ describe('MessageBufferService', () => {
       expect(queue.add).toHaveBeenCalledWith(
         BUFFER_JOB_NAME,
         { agentId: AGENT_ID, chatId: CHAT_ID, bufferKey: BUFFER_KEY },
-        expect.objectContaining({ jobId: `${JOB_ID}:hold`, delay: 45000 }),
+        expect.objectContaining({ jobId: `${JOB_ID}-hold`, delay: 45000 }),
       );
+    });
+
+    it('usa um identificador de hold que o BullMQ aceita', async () => {
+      const { service, queue } = createService();
+      queue.getJob.mockImplementation(async (id: string) =>
+        id === JOB_ID ? { getState: jest.fn().mockResolvedValue('active') } : undefined,
+      );
+      // A fila simulada aceita qualquer jobId; aqui roda a validação real do BullMQ.
+      queue.add.mockImplementation(async (name: string, data: unknown, opts: JobsOptions) => {
+        const minimalQueue = { opts: {}, keys: {}, toKey: (key: string) => key } as unknown as MinimalQueue;
+        const job = new Job(minimalQueue, name, data, opts, opts.jobId);
+        (job as unknown as { validateOptions(json: object): void }).validateOptions(job.asJSON());
+        return job;
+      });
+
+      await expect(service.reschedule(AGENT_ID, CHAT_ID, 45000)).resolves.not.toThrow();
+      expect(queue.add).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -148,7 +166,7 @@ describe('MessageBufferService', () => {
 
       expect(mockRedis.del).toHaveBeenCalledWith(BUFFER_KEY);
       expect(queue.getJob).toHaveBeenCalledWith(JOB_ID);
-      expect(queue.getJob).toHaveBeenCalledWith(`${JOB_ID}:hold`);
+      expect(queue.getJob).toHaveBeenCalledWith(`${JOB_ID}-hold`);
       expect(existingJob.remove).toHaveBeenCalledTimes(2);
     });
   });

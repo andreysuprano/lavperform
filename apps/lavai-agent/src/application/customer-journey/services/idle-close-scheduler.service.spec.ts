@@ -1,3 +1,5 @@
+import { Job } from 'bullmq';
+import type { JobsOptions, MinimalQueue } from 'bullmq';
 import { IdleCloseSchedulerService } from './idle-close-scheduler.service';
 
 describe('IdleCloseSchedulerService', () => {
@@ -26,7 +28,7 @@ describe('IdleCloseSchedulerService', () => {
 
     await service.schedule(input);
 
-    expect(queue.getJob).toHaveBeenCalledWith('idle-close:conv-1');
+    expect(queue.getJob).toHaveBeenCalledWith('idle-close-conv-1');
     expect(existing.remove).toHaveBeenCalledTimes(1);
     expect(queue.add).toHaveBeenCalledWith(
       'close-if-idle',
@@ -36,7 +38,7 @@ describe('IdleCloseSchedulerService', () => {
         anchorMessageId: 'anchor-1',
       },
       expect.objectContaining({
-        jobId: 'idle-close:conv-1',
+        jobId: 'idle-close-conv-1',
         delay: 3_600_000,
         attempts: 3,
         backoff: { type: 'exponential', delay: 5000 },
@@ -52,7 +54,7 @@ describe('IdleCloseSchedulerService', () => {
 
     await service.schedule(input);
 
-    expect(queue.getJob).toHaveBeenCalledWith('idle-close:conv-1');
+    expect(queue.getJob).toHaveBeenCalledWith('idle-close-conv-1');
     expect(queue.add).toHaveBeenCalledWith(
       'close-if-idle',
       {
@@ -61,12 +63,27 @@ describe('IdleCloseSchedulerService', () => {
         anchorMessageId: 'anchor-1',
       },
       expect.objectContaining({
-        jobId: 'idle-close:conv-1',
+        jobId: 'idle-close-conv-1',
         delay: 3_600_000,
         attempts: 3,
         backoff: { type: 'exponential', delay: 5000 },
       }),
     );
+  });
+
+  it('usa um identificador que o BullMQ aceita', async () => {
+    queue.getJob.mockResolvedValue(null);
+    // A fila simulada aceita qualquer jobId; aqui roda a validação real do BullMQ.
+    queue.add.mockImplementation((name: string, data: unknown, opts: JobsOptions) => {
+      const minimalQueue = { opts: {}, keys: {}, toKey: (key: string) => key } as unknown as MinimalQueue;
+      const job = new Job(minimalQueue, name, data, opts, opts.jobId);
+      (job as unknown as { validateOptions(json: object): void }).validateOptions(job.asJSON());
+      return Promise.resolve(job);
+    });
+
+    await expect(
+      service.schedule({ ...input, conversationId: '8ab9de95-dca1-49b7-b8a4-36f59b230ee7' }),
+    ).resolves.toBeUndefined();
   });
 
   it('cancel remove o job e não agenda outro', async () => {
@@ -75,7 +92,7 @@ describe('IdleCloseSchedulerService', () => {
 
     await service.cancel('conv-1');
 
-    expect(queue.getJob).toHaveBeenCalledWith('idle-close:conv-1');
+    expect(queue.getJob).toHaveBeenCalledWith('idle-close-conv-1');
     expect(existing.remove).toHaveBeenCalledTimes(1);
     expect(queue.add).not.toHaveBeenCalled();
   });
@@ -99,8 +116,8 @@ describe('IdleCloseSchedulerService', () => {
     await scoped.cancelChat('agent-1', 'chat-1');
 
     expect(conversations.findByAgentAndChat).toHaveBeenCalledWith('agent-1', 'chat-1');
-    expect(queue.getJob).toHaveBeenCalledWith('idle-close:conv-1');
-    expect(queue.getJob).toHaveBeenCalledWith('idle-close:conv-2');
+    expect(queue.getJob).toHaveBeenCalledWith('idle-close-conv-1');
+    expect(queue.getJob).toHaveBeenCalledWith('idle-close-conv-2');
     expect(remove).toHaveBeenCalledTimes(2);
     expect(queue.add).not.toHaveBeenCalled();
   });
