@@ -77,7 +77,10 @@ const CreateRecurringCampaignFormComponent = ({
   }
 
   const submitCurrentStep = useCallback(() => {
-    document.getElementById(getWizardFormId(wizardFormId, step))?.requestSubmit()
+    const form = document.getElementById(
+      getWizardFormId(wizardFormId, step)
+    ) as HTMLFormElement | null
+    form?.requestSubmit()
   }, [step, wizardFormId])
 
   function handleClose() {
