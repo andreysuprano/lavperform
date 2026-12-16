@@ -1,6 +1,6 @@
 import { Grid, Stack } from '@chakra-ui/react'
-import { memo, useMemo } from 'react'
-import { LuUserPlus, LuUserRoundCheck, LuUserRoundMinus, LuUserRoundPlus, LuUsers } from 'react-icons/lu'
+import { memo } from 'react'
+import { LuReceipt, LuUserRoundCheck, LuUserRoundMinus, LuUserRoundPlus } from 'react-icons/lu'
 
 import type { DashCustomersInsightsProps } from '@/types'
 import {
@@ -11,49 +11,26 @@ import {
   getBaseHeadline,
   getBaseSubtitle,
   getHistoryCount,
+  getTicketInsight,
   segmentCount,
 } from '@/utils/dashboard/homeOverview'
 
 import { HomeBaseHealth } from './HomeBaseHealth'
-import { type DataSourceItem, HomeDataSources } from './HomeDataSources'
+import { HOME_MAIN_GRID } from './homeCard'
 import { HomeHero } from './HomeHero'
 import { HomeKpiRow, type KpiItem } from './HomeKpiRow'
 import { HomeNextActions } from './HomeNextActions'
-import { HOME_MAIN_GRID, REVENUE_KPI, UPCOMING_SOURCES } from './homeSources'
 
-type HomeBaseViewProps = { data: DashCustomersInsightsProps; storeName: string }
+type HomeBaseViewProps = { data: DashCustomersInsightsProps; storeName: string; storeLogo?: string }
 
 /** Início de quem tem histórico de compra: base por momento e o que fazer. */
-function HomeBaseViewBase({ data, storeName }: HomeBaseViewProps) {
-  const { segments, summary } = data
+function HomeBaseViewBase({ data, storeName, storeLogo }: HomeBaseViewProps) {
+  const { patterns, segments, summary } = data
   const history = getHistoryCount(segments)
   const keep = segmentCount(segments, 'nao_posso_perder')
   const leads = summary.leads
+  const ticket = getTicketInsight(patterns)
 
-  const sources = useMemo<DataSourceItem[]>(
-    () => [
-      {
-        id: 'customers',
-        icon: LuUsers,
-        title: 'Base de clientes',
-        status: 'active',
-        description: `${formatCount(history)} clientes com histórico de compra, separados por momento.`,
-      },
-      ...(leads > 0
-        ? [
-            {
-              id: 'leads',
-              icon: LuUserPlus,
-              title: 'Contatos sem compra',
-              status: 'active' as const,
-              description: `${formatCount(leads)} contatos que ainda não lavaram na ${storeName}.`,
-            },
-          ]
-        : []),
-      ...UPCOMING_SOURCES,
-    ],
-    [history, leads, storeName],
-  )
 
   const kpis: KpiItem[] = [
     {
@@ -78,7 +55,9 @@ function HomeBaseViewBase({ data, storeName }: HomeBaseViewProps) {
       caption: 'entraram na base',
       icon: LuUserRoundPlus,
     },
-    REVENUE_KPI,
+    ...(ticket
+      ? [{ id: 'ticket', label: 'Ticket médio', value: ticket.value, caption: ticket.caption, icon: LuReceipt }]
+      : []),
   ]
 
   return (
@@ -93,11 +72,10 @@ function HomeBaseViewBase({ data, storeName }: HomeBaseViewProps) {
               }
             : null
         }
-        eyebrow={storeName.toLocaleUpperCase('pt-BR')}
+        logo={{ name: storeName, src: storeLogo }}
         subtitle={getBaseSubtitle(summary.activeCustomers, summary.newCustomers)}
         title={getBaseHeadline(summary.inactiveCustomers)}
       />
-      <HomeDataSources items={sources} />
       <HomeKpiRow items={kpis} />
       <Grid
         alignItems="start"

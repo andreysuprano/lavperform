@@ -1,13 +1,13 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { LuCamera, LuReceipt, LuUsers } from 'react-icons/lu'
+import { LuReceipt, LuUsers } from 'react-icons/lu'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { Provider } from '@/components'
 import type { HomeAction } from '@/utils/dashboard/homeOverview'
 
-import { HomeDataSources, HomeHero, HomeKpiRow, HomeNextActions } from '.'
+import { HomeHero, HomeKpiRow, HomeNextActions } from '.'
 
 function renderWithShell(ui: ReactNode) {
   return render(
@@ -22,7 +22,7 @@ describe('peças da Início', () => {
     cleanup()
   })
 
-  it('topo mostra o cartão ao lado só quando vem', () => {
+  it('topo mostra a logo da loja e o cartão ao lado só quando vem', () => {
     renderWithShell(
       <HomeHero
         aside={{
@@ -30,7 +30,7 @@ describe('peças da Início', () => {
           value: '70',
           caption: 'clientes que você não pode perder estão sumindo',
         }}
-        eyebrow="DIVINA LAVANDERIA"
+        logo={{ name: 'Divina Lavanderia', src: 'https://cdn.example/divina.png' }}
         subtitle="Você tem 131 clientes ativos e 23 novos."
         title="2,6 mil clientes esperando para voltar a lavar"
       />,
@@ -39,57 +39,33 @@ describe('peças da Início', () => {
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
       '2,6 mil clientes esperando para voltar a lavar',
     )
-    expect(screen.getByText('DIVINA LAVANDERIA')).toBeInTheDocument()
+    expect(screen.getByAltText('Divina Lavanderia')).toHaveAttribute('src', 'https://cdn.example/divina.png')
     expect(screen.getByText('Prioridade de hoje')).toBeInTheDocument()
     expect(screen.getByText('70')).toBeInTheDocument()
 
     cleanup()
     renderWithShell(
       <HomeHero
-        eyebrow="DIVINA LAVANDERIA"
+        logo={{ name: 'Divina Lavanderia' }}
         subtitle="Linha"
         title="Manchete"
       />,
     )
     expect(screen.queryByText('Prioridade de hoje')).not.toBeInTheDocument()
+    expect(screen.getByText('DL')).toBeInTheDocument()
   })
 
-  it('fonte em breve não tem botão', () => {
+  it('topo pode trazer um botão', () => {
     renderWithShell(
-      <HomeDataSources
-        items={[
-          {
-            id: 'photo',
-            icon: LuCamera,
-            title: 'Foto do fechamento',
-            status: 'soon',
-            description: 'Vai mostrar o faturamento e os ciclos de cada dia.',
-          },
-        ]}
+      <HomeHero
+        action={{ label: 'Conectar sistema', href: '/integrations' }}
+        logo={{ name: 'Divina Lavanderia' }}
+        subtitle="Conecte o sistema da sua lavanderia."
+        title="Sua base ainda está vazia"
       />,
     )
 
-    expect(screen.getByText('De onde vêm seus números')).toBeInTheDocument()
-    expect(screen.getByText('Em breve')).toBeInTheDocument()
-    expect(screen.queryByRole('link')).not.toBeInTheDocument()
-
-    cleanup()
-    renderWithShell(
-      <HomeDataSources
-        items={[
-          {
-            id: 'base',
-            icon: LuUsers,
-            title: 'Base de clientes',
-            status: 'off',
-            description: 'Conecte o sistema da sua lavanderia.',
-            action: { label: 'Conectar', href: '/integrations' },
-          },
-        ]}
-      />,
-    )
-    expect(screen.getByText('Não conectada')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Conectar' })).toHaveAttribute('href', '/integrations')
+    expect(screen.getByRole('link', { name: 'Conectar sistema' })).toHaveAttribute('href', '/integrations')
   })
 
   it('cards mostram valor e legenda', () => {
@@ -105,20 +81,19 @@ describe('peças da Início', () => {
             badge: 'Baixo',
           },
           {
-            id: 'revenue',
-            label: 'Faturamento',
-            value: 'Em breve',
-            caption: 'com a foto do fechamento',
+            id: 'ticket',
+            label: 'Ticket médio',
+            value: 'R$ 47,90',
+            caption: 'Sábado é o dia mais forte',
             icon: LuReceipt,
-            muted: true,
           },
         ]}
       />,
     )
 
-    expect(screen.getByText('Faturamento')).toBeInTheDocument()
-    expect(screen.getByText('Em breve')).toBeInTheDocument()
-    expect(screen.getByText('com a foto do fechamento')).toBeInTheDocument()
+    expect(screen.getByText('Ticket médio')).toBeInTheDocument()
+    expect(screen.getByText('R$ 47,90')).toBeInTheDocument()
+    expect(screen.getByText('Sábado é o dia mais forte')).toBeInTheDocument()
     expect(screen.getByText('6,5%')).toBeInTheDocument()
     expect(screen.getByText('Baixo')).toBeInTheDocument()
   })

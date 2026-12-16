@@ -10,6 +10,12 @@ import { HomeSectionTitle, useHomeCardProps } from './homeCard'
 
 type HomeBaseHealthProps = { groups: BaseGroup[]; history: number }
 
+/** O cartão é mais estreito que a página: as colunas seguem a largura dele, não a da tela. */
+const RFV_CHIP_COLUMNS = {
+  base: 'repeat(2, minmax(0, 1fr))',
+  md: 'repeat(auto-fill, minmax(11rem, 1fr))',
+}
+
 function HomeBaseHealthBase({ groups, history }: HomeBaseHealthProps) {
   const navigate = useNavigate()
   const cardProps = useHomeCardProps()
@@ -98,10 +104,10 @@ function HomeBaseHealthBase({ groups, history }: HomeBaseHealthProps) {
 
         {lostInsight ? (
           <Box
-            bg="bg.subtle"
-            borderColor="red.600"
-            borderLeftWidth="3px"
+            bg="red.subtle"
+            borderColor="red.muted"
             borderRadius="md"
+            borderWidth="1px"
             px={4}
             py={3}
           >
@@ -132,7 +138,10 @@ function HomeBaseHealthBase({ groups, history }: HomeBaseHealthProps) {
           >
             Segmentação RFV
           </Text>
-          <CustomerSummaryWidget onSegmentationToggle={handleSegmentClick} />
+          <CustomerSummaryWidget
+            onSegmentationToggle={handleSegmentClick}
+            templateColumns={RFV_CHIP_COLUMNS}
+          />
         </Stack>
       </Card.Body>
     </Card.Root>

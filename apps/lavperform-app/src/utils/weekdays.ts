@@ -50,3 +50,46 @@ export function getWeekdayFullName(shortName: string): string {
     shortName.charAt(0).toUpperCase() + shortName.slice(1)
   )
 }
+
+/** Valor do dia (1 = segunda … 7 = domingo) pelos nomes em inglês e português, sem acento. */
+const ORDER_DAY_VALUE: Record<string, number> = {
+  monday: 1,
+  tuesday: 2,
+  wednesday: 3,
+  thursday: 4,
+  friday: 5,
+  saturday: 6,
+  sunday: 7,
+  segunda: 1,
+  terca: 2,
+  quarta: 3,
+  quinta: 4,
+  sexta: 5,
+  sabado: 6,
+  domingo: 7,
+  seg: 1,
+  ter: 2,
+  qua: 3,
+  qui: 4,
+  sex: 5,
+  sab: 6,
+  dom: 7,
+}
+
+/**
+ * Nome do dia de compra que vem das integrações ("saturday", "6", "sábado"…).
+ * Número segue o Date do JavaScript: 0 = domingo.
+ */
+export function orderDayLabel(day: string): string {
+  const key = day
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/-feira$/, '')
+  const value = /^[0-6]$/.test(key) ? Number(key) || 7 : ORDER_DAY_VALUE[key]
+  const weekday = WEEKDAYS.find((item) => item.value === value)
+  if (weekday) return weekday.fullName
+  const raw = day.trim()
+  return raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase()
+}

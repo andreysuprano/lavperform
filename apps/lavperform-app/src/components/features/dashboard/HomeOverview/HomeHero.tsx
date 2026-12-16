@@ -1,18 +1,29 @@
-import { Box, Flex, Heading, Stack, Text } from '@chakra-ui/react'
+import {
+  Avatar,
+  Box,
+  Button,
+  Flex,
+  Heading,
+  Stack,
+  Text,
+} from '@chakra-ui/react'
 import { memo, useMemo } from 'react'
+import { Link as RouterLink } from 'react-router-dom'
 
 import { useWhiteLabel } from '@/config'
 
 export type HomeHeroAside = { label: string; value: string; caption: string }
 
 type HomeHeroProps = {
-  eyebrow: string
+  /** Logo da loja; sem imagem, mostra as iniciais do nome. */
+  logo: { name: string; src?: string }
   title: string
   subtitle: string
   aside?: HomeHeroAside | null
+  action?: { label: string; href: string }
 }
 
-function HomeHeroBase({ eyebrow, title, subtitle, aside }: HomeHeroProps) {
+function HomeHeroBase({ logo, title, subtitle, aside, action }: HomeHeroProps) {
   const { colorPalette, colors } = useWhiteLabel()
 
   const gridStyle = useMemo(
@@ -22,9 +33,10 @@ function HomeHeroBase({ eyebrow, title, subtitle, aside }: HomeHeroProps) {
         linear-gradient(to bottom, color-mix(in srgb, ${colors.primary} 12%, transparent) 1px, transparent 1px)
       `,
       backgroundSize: '28px 28px',
-      maskImage: 'linear-gradient(to right, black 0%, black 55%, transparent 100%)',
+      maskImage:
+        'linear-gradient(to right, black 0%, black 55%, transparent 100%)',
     }),
-    [colors.primary],
+    [colors.primary]
   )
 
   return (
@@ -78,39 +90,69 @@ function HomeHeroBase({ eyebrow, title, subtitle, aside }: HomeHeroProps) {
         py={{ base: 6, md: 7 }}
         zIndex={1}
       >
-        <Stack
+        <Flex
+          align={{ base: 'flex-start', md: 'center' }}
+          direction={{ base: 'column', sm: 'row' }}
           flex={1}
-          gap={2}
+          gap={{ base: 4, md: 6 }}
           minW={0}
         >
-          <Text
-            color={{ base: 'whiteAlpha.700', _dark: 'fg.muted' }}
-            fontSize="xs"
-            fontWeight="semibold"
-            letterSpacing="0.08em"
+          <Avatar.Root
+            borderColor="colorPalette.solid"
+            borderWidth="3px"
+            boxSize={{ base: '72px', md: '120px' }}
+            flexShrink={0}
+            fontSize={{ base: 'xl', md: '3xl' }}
           >
-            {eyebrow}
-          </Text>
-          <Heading
-            as="h2"
-            color={{ base: 'fg.inverted', _dark: 'fg' }}
-            fontSize={{ base: '2xl', md: '3xl' }}
-            fontWeight="bold"
-            letterSpacing="-0.02em"
-            lineHeight="1.15"
-            maxW="22ch"
+            {logo.src ? (
+              <Avatar.Image
+                alt={logo.name}
+                src={logo.src}
+              />
+            ) : null}
+            <Avatar.Fallback name={logo.name} />
+          </Avatar.Root>
+
+          <Stack
+            flex={1}
+            gap={2}
+            minW={0}
           >
-            {title}
-          </Heading>
-          <Text
-            color={{ base: 'whiteAlpha.800', _dark: 'fg.muted' }}
-            fontSize={{ base: 'sm', md: 'md' }}
-            lineHeight="1.45"
-            maxW="52ch"
-          >
-            {subtitle}
-          </Text>
-        </Stack>
+            <Heading
+              as="h2"
+              color={{ base: 'fg.inverted', _dark: 'fg' }}
+              fontSize={{ base: '2xl', md: '3xl' }}
+              fontWeight="bold"
+              letterSpacing="-0.02em"
+              lineHeight="1.15"
+              maxW="22ch"
+            >
+              {title}
+            </Heading>
+            <Text
+              color={{ base: 'whiteAlpha.800', _dark: 'fg.muted' }}
+              fontSize={{ base: 'sm', md: 'md' }}
+              lineHeight="1.45"
+              maxW="52ch"
+            >
+              {subtitle}
+            </Text>
+            {action ? (
+              <Button
+                _hover={{ bg: 'gray.200' }}
+                alignSelf="flex-start"
+                asChild
+                bg="white"
+                color="gray.900"
+                mt={2}
+                size="sm"
+                variant="solid"
+              >
+                <RouterLink to={action.href}>{action.label}</RouterLink>
+              </Button>
+            ) : null}
+          </Stack>
+        </Flex>
 
         {aside ? (
           <Stack

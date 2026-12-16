@@ -33,6 +33,7 @@ vi.mock('@/context/AuthContext', () => ({
     selectedCompany: {
       id: 'company-1',
       name: 'Divina Lavanderia',
+      avatarUrl: 'https://cdn.example/divina.png',
       showIncentivizedSales: true,
     },
     user: { userName: 'Ana Souza' },
@@ -84,6 +85,14 @@ const divinaSegments = [
   seg('perdido', 1644),
   seg('lead', 534),
 ]
+
+const patterns = {
+  averageTicket: 47.9,
+  topOrderDays: [
+    { day: 'saturday', count: 812 },
+    { day: 'friday', count: 604 },
+  ],
+}
 
 const zeroSummary = {
   activeCustomers: 0,
@@ -142,7 +151,7 @@ function renderHome() {
 describe('Início', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    state.insights = { data: { summary, segments: divinaSegments }, isError: false }
+    state.insights = { data: { summary, segments: divinaSegments, patterns }, isError: false }
     state.campaigns = { data: undefined, isLoading: false, isError: false }
   })
 
@@ -150,17 +159,20 @@ describe('Início', () => {
     cleanup()
   })
 
-  it('base: manchete, prioridade, fontes, números e ações', () => {
+  it('base: logo, manchete, prioridade, números reais e ações', () => {
     renderHome()
 
-    expect(screen.getByText('DIVINA LAVANDERIA')).toBeInTheDocument()
+    expect(screen.getByAltText('Divina Lavanderia')).toHaveAttribute('src', 'https://cdn.example/divina.png')
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
       /2,6\smil clientes esperando para voltar a lavar/,
     )
     expect(screen.getByText('Prioridade de hoje')).toBeInTheDocument()
-    expect(screen.getByText('De onde vêm seus números')).toBeInTheDocument()
-    expect(screen.getByText('Contatos sem compra')).toBeInTheDocument()
-    expect(screen.getAllByText('Em breve')).toHaveLength(3)
+    expect(screen.getByText('Ticket médio')).toBeInTheDocument()
+    expect(screen.getByText(/^R\$\s47,90$/)).toBeInTheDocument()
+    expect(screen.getByText('Sábado é o dia mais forte')).toBeInTheDocument()
+    expect(screen.queryByText('De onde vêm seus números')).not.toBeInTheDocument()
+    expect(screen.queryByText('Em breve')).not.toBeInTheDocument()
+    expect(screen.queryByText('Faturamento')).not.toBeInTheDocument()
     expect(screen.getByText('Como está sua base de clientes')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Chamar de volta' })).toHaveAttribute(
       'href',
@@ -169,9 +181,10 @@ describe('Início', () => {
     expect(queries.useCampaigns).not.toHaveBeenCalled()
   })
 
-  it('base sem Não posso perder e sem leads', () => {
+  it('base sem Não posso perder, sem leads e sem ticket', () => {
     state.insights = {
       data: {
+        patterns: { averageTicket: 0, topOrderDays: [] },
         summary: { ...summary, leads: 0 },
         segments: divinaSegments
           .filter((s) => s.segmentation !== 'lead')
@@ -182,7 +195,8 @@ describe('Início', () => {
     renderHome()
 
     expect(screen.queryByText('Prioridade de hoje')).not.toBeInTheDocument()
-    expect(screen.queryByText('Contatos sem compra')).not.toBeInTheDocument()
+    expect(screen.queryByText(/contatos nunca lavaram/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Ticket médio')).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Chamar de volta' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Enviar cupom' })).toBeInTheDocument()
   })
@@ -201,8 +215,9 @@ describe('Início', () => {
 
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(/3,5\smil contatos prontos/)
     expect(screen.getByText('Campanha no ar agora')).toBeInTheDocument()
-    expect(screen.getByText('5 criadas, 2 em andamento.')).toBeInTheDocument()
     expect(screen.getByText('Campanhas recentes')).toBeInTheDocument()
+    expect(screen.queryByText('Em breve')).not.toBeInTheDocument()
+    expect(screen.queryByText('Faturamento')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Revisar envio' })).toHaveAttribute(
       'href',
       '/campaigns/recurring-campaigns',
@@ -222,9 +237,7 @@ describe('Início', () => {
     }
     renderHome()
 
-    expect(screen.getByText('Nenhuma ainda')).toBeInTheDocument()
-    expect(screen.getByText('Crie a primeira para ver quem volta.')).toBeInTheDocument()
-    expect(screen.queryByText('Não conectada')).not.toBeInTheDocument()
+    expect(screen.getByText('Nenhuma campanha ainda.')).toBeInTheDocument()
     expect(screen.queryByText('Campanha no ar agora')).not.toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'Criar campanha' })[0]).toHaveAttribute(
       'href',
@@ -240,7 +253,6 @@ describe('Início', () => {
     state.campaigns = { data: undefined, isLoading: true, isError: false }
     renderHome()
 
-    expect(screen.getByText('Carregando…')).toBeInTheDocument()
     expect(screen.queryByText('Nenhuma campanha ainda.')).not.toBeInTheDocument()
     expect(screen.queryByText('nenhuma campanha no ar')).not.toBeInTheDocument()
     expect(screen.getAllByText('carregando')).toHaveLength(2)
@@ -254,7 +266,7 @@ describe('Início', () => {
     state.campaigns = { data: undefined, isLoading: false, isError: true }
     renderHome()
 
-    expect(screen.getAllByText('Não foi possível carregar as campanhas agora.')).toHaveLength(2)
+    expect(screen.getByText('Não foi possível carregar as campanhas agora.')).toBeInTheDocument()
     expect(screen.queryByText('Nenhuma campanha ainda.')).not.toBeInTheDocument()
     expect(screen.queryByText('nenhuma campanha no ar')).not.toBeInTheDocument()
     expect(screen.queryByText('carregando')).not.toBeInTheDocument()
@@ -266,7 +278,8 @@ describe('Início', () => {
     renderHome()
 
     expect(screen.getByText('Sua base ainda está vazia')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Conectar' })).toHaveAttribute('href', '/integrations')
+    expect(screen.getByRole('link', { name: 'Conectar sistema' })).toHaveAttribute('href', '/integrations')
+    expect(screen.queryByText('Em breve')).not.toBeInTheDocument()
   })
 
   it('erro sem dado mostra mensagem; com dado mantém a tela', () => {

@@ -1,8 +1,7 @@
 import { Grid, Stack } from '@chakra-ui/react'
 import { memo, useMemo } from 'react'
-import { LuMegaphone, LuMessageCircle, LuSend, LuTarget, LuUsers } from 'react-icons/lu'
+import { LuSend, LuTarget, LuUsers } from 'react-icons/lu'
 
-import { resolveCampaignStatus } from '@/components/features/campaigns/recurring-campaign/RecurringCampaignList/recurringCampaignList.utils'
 import { useCampaigns } from '@/hooks/queries'
 import type { DashCustomersInsightsProps, RecurringCampaign } from '@/types'
 import {
@@ -15,18 +14,18 @@ import {
   LOW_REACH,
   reachRatio,
 } from '@/utils/dashboard/homeCampaigns'
-import { formatCompactCount, formatCount, newCampaignHref } from '@/utils/dashboard/homeOverview'
+import { formatCompactCount, formatCount } from '@/utils/dashboard/homeOverview'
 
-import { type DataSourceItem, HomeDataSources } from './HomeDataSources'
+import { HOME_MAIN_GRID } from './homeCard'
 import { HomeHero } from './HomeHero'
 import { HomeKpiRow, type KpiItem } from './HomeKpiRow'
 import { HomeNextActions } from './HomeNextActions'
 import { type CampaignsLoadState, HomeRecentCampaigns } from './HomeRecentCampaigns'
-import { HOME_MAIN_GRID, REVENUE_KPI, UPCOMING_SOURCES } from './homeSources'
 
 type HomeContactsViewProps = {
   data: DashCustomersInsightsProps
   storeName: string
+  storeLogo?: string
   companyId: string | undefined
 }
 
@@ -40,24 +39,6 @@ function recentCampaignsCaption(count: number): string {
   return `nas ${count} campanhas mais recentes`
 }
 
-function campaignsSource(total: number, running: number, state: CampaignsLoadState): DataSourceItem {
-  const base = { id: 'campaigns', icon: LuMegaphone, title: 'Campanhas' }
-  if (state === 'loading') return { ...base, status: 'active', description: 'Carregando…' }
-  if (state === 'error') {
-    return { ...base, status: 'active', description: 'Não foi possível carregar as campanhas agora.' }
-  }
-  if (total === 0) {
-    return {
-      ...base,
-      status: 'off',
-      badgeLabel: 'Nenhuma ainda',
-      description: 'Crie a primeira para ver quem volta.',
-      action: { label: 'Criar campanha', href: newCampaignHref([]) },
-    }
-  }
-  const created = total === 1 ? '1 criada' : `${formatCount(total)} criadas`
-  return { ...base, status: 'active', description: `${created}, ${formatCount(running)} em andamento.` }
-}
 
 const REACH_LABEL = 'Alcance da campanha no ar'
 
@@ -81,31 +62,18 @@ function reachKpi(
 }
 
 /** Início de quem só tem contatos do WhatsApp: campanhas e alcance. */
-function HomeContactsViewBase({ data, storeName, companyId }: HomeContactsViewProps) {
+function HomeContactsViewBase({ data, storeName, storeLogo, companyId }: HomeContactsViewProps) {
   const contacts = data.summary.leads
   const { data: campaignsData, isError } = useCampaigns(companyId)
   const campaigns = useMemo(() => campaignsData?.data ?? [], [campaignsData?.data])
-  const total = campaignsData?.meta.total ?? 0
   const campaignsState: CampaignsLoadState = campaignsData ? 'ready' : isError ? 'error' : 'loading'
   const unavailableCaption = campaignsState === 'error' ? 'não foi possível carregar' : 'carregando'
   const currentYear = new Date().getFullYear()
 
   const live = getLiveCampaign(campaigns)
   const liveSent = live ? campaignMessagesSent(live) : 0
-  const running = campaigns.filter((c) => resolveCampaignStatus(c) === 'IN_PROGRESS').length
   const totalSent = campaigns.reduce((sum, c) => sum + campaignMessagesSent(c), 0)
 
-  const sources: DataSourceItem[] = [
-    {
-      id: 'whatsapp',
-      icon: LuMessageCircle,
-      title: 'Contatos do WhatsApp',
-      status: 'active',
-      description: `${formatCount(contacts)} contatos importados da sua lavanderia.`,
-    },
-    campaignsSource(total, running, campaignsState),
-    ...UPCOMING_SOURCES,
-  ]
 
   const kpis: KpiItem[] = [
     {
@@ -124,7 +92,6 @@ function HomeContactsViewBase({ data, storeName, companyId }: HomeContactsViewPr
       icon: LuSend,
     },
     reachKpi(campaignsData ? live : undefined, liveSent, contacts, unavailableCaption),
-    REVENUE_KPI,
   ]
 
   return (
@@ -139,11 +106,10 @@ function HomeContactsViewBase({ data, storeName, companyId }: HomeContactsViewPr
               }
             : null
         }
-        eyebrow={storeName.toLocaleUpperCase('pt-BR')}
+        logo={{ name: storeName, src: storeLogo }}
         subtitle="Sua base já está aqui. Crie uma campanha com cupom para ver quem volta."
         title={getContactsHeadline(contacts)}
       />
-      <HomeDataSources items={sources} />
       <HomeKpiRow items={kpis} />
       <Grid
         alignItems="start"
