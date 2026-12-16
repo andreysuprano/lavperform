@@ -1,27 +1,75 @@
 import { Box, Button, Flex, SimpleGrid, Stack, Text } from '@chakra-ui/react'
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 
 import { Empty } from '@/components'
 import { useAuth } from '@/context/AuthContext'
 import { useCampaigns } from '@/hooks/queries'
 import type { RecurringCampaign } from '@/types'
+import { parseRfvParam, RFV_SEARCH_PARAM } from '@/utils/customers/rfvSearchParam'
 
 import { CreateRecurringCampaignForm } from '../CreateRecurringCampaignForm/CreateRecurringCampaignForm'
 import { EditRecurringCampaignForm } from '../EditRecurringCampaignForm/EditRecurringCampaignForm'
 import { RecurringCampaignDetailsView } from '../RecurringCampaignDetailsView/RecurringCampaignDetailsView'
 import { RecurringCampaignItemCard } from '../RecurringCampaignItemCard/RecurringCampaignItemCard'
-import { RecurringCampaignListFilters } from './RecurringCampaignListFilters'
-import { RecurringCampaignListSkeleton } from './RecurringCampaignListSkeleton'
 import {
   createDefaultCampaignFilters,
   filterCampaigns,
   hasActiveCampaignFilters,
-  sortCampaignsByCreatedAtDesc,
   type RecurringCampaignListFilters as CampaignListFilters,
+  sortCampaignsByCreatedAtDesc,
 } from './recurringCampaignList.utils'
+import { RecurringCampaignListFilters } from './RecurringCampaignListFilters'
+import { RecurringCampaignListSkeleton } from './RecurringCampaignListSkeleton'
+
+/** Parâmetro que pede para abrir "Nova campanha" (ex.: ações da Início). */
+const NEW_CAMPAIGN_PARAM = 'nova'
 
 function RecurringCampaignList() {
   const { selectedCompany } = useAuth()
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  // Guarda o pedido do link no primeiro render; a URL é limpa logo depois
+  // para o formulário não reabrir sozinho.
+  const [newCampaignPreset, setNewCampaignPreset] = useState<string[] | null>(
+    () =>
+      searchParams.get(NEW_CAMPAIGN_PARAM) === '1'
+        ? parseRfvParam(searchParams.get(RFV_SEARCH_PARAM))
+        : null
+  )
+
+  useEffect(() => {
+    // Sem pedido no link, não navega: setSearchParams sempre gera uma navegação.
+    if (
+      !searchParams.has(NEW_CAMPAIGN_PARAM) &&
+      !searchParams.has(RFV_SEARCH_PARAM)
+    ) {
+      return
+    }
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        next.delete(NEW_CAMPAIGN_PARAM)
+        next.delete(RFV_SEARCH_PARAM)
+        return next
+      },
+      { replace: true }
+    )
+    // Só na montagem: o pedido já foi guardado em estado.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const handleNewCampaignClose = useCallback(() => {
+    setNewCampaignPreset(null)
+  }, [])
+
+  const newCampaignForm = (
+    <CreateRecurringCampaignForm
+      defaultOpen={newCampaignPreset !== null}
+      initialSegmentation={newCampaignPreset ?? undefined}
+      onClose={handleNewCampaignClose}
+    />
+  )
 
   const [selectedCampaign, setSelectedCampaign] =
     useState<RecurringCampaign | null>(null)
@@ -70,7 +118,7 @@ function RecurringCampaignList() {
           description="Crie uma nova campanha clicando no botão abaixo"
           title="Nenhuma campanha encontrada"
         />
-        <CreateRecurringCampaignForm />
+        {newCampaignForm}
       </Stack>
     )
   }
@@ -91,7 +139,7 @@ function RecurringCampaignList() {
             onChange={setFilters}
           />
           <Box flexShrink={0}>
-            <CreateRecurringCampaignForm />
+            {newCampaignForm}
           </Box>
         </Flex>
 

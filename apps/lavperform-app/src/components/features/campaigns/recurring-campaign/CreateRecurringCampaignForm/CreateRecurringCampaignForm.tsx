@@ -1,5 +1,5 @@
 import { Button, Steps } from '@chakra-ui/react'
-import { memo, useCallback, useMemo, useId, useState } from 'react'
+import { memo, useCallback, useId, useMemo, useState } from 'react'
 import { RiAddLine, RiSaveLine } from 'react-icons/ri'
 
 import { CustomDrawer, toaster } from '@/components'
@@ -16,13 +16,17 @@ import { CardResume } from './CardResume'
 import { Channels } from './FormSteps/Channels'
 import { Creative } from './FormSteps/Creative'
 import { Details } from './FormSteps/Details'
-import { FormDataProps, CampaignCreative } from './FormSteps/FormSteps.types'
+import { CampaignCreative, FormDataProps } from './FormSteps/FormSteps.types'
 import { Resume } from './FormSteps/Resume'
 import { SelectType } from './FormSteps/SelectType'
 import { TemplateStep } from './FormSteps/TemplateStep'
 
 type Props = {
   onClose?: () => void
+  /** Abre o formulário assim que monta (ex.: link vindo da Início). */
+  defaultOpen?: boolean
+  /** Público RFV já escolhido ao abrir. */
+  initialSegmentation?: string[]
 }
 
 const baseSteps = [
@@ -32,13 +36,21 @@ const baseSteps = [
   { title: 'Criativo', id: 'campaign-creative' },
 ]
 
-const CreateRecurringCampaignFormComponent = ({ onClose }: Props) => {
+const CreateRecurringCampaignFormComponent = ({
+  onClose,
+  defaultOpen,
+  initialSegmentation,
+}: Props) => {
   const { colorPalette } = useWhiteLabel()
   const wizardFormId = useId().replace(/:/g, '')
 
   const [step, setStep] = useState(0)
-  const [data, setData] = useState<FormDataProps | null>(null)
-  const [open, setOpen] = useState(false)
+  const [data, setData] = useState<FormDataProps | null>(() =>
+    initialSegmentation?.length
+      ? ({ segmentation: initialSegmentation } as FormDataProps)
+      : null,
+  )
+  const [open, setOpen] = useState(defaultOpen ?? false)
   const [isSaving, setIsSaving] = useState(false)
   const [isCreativeFormOpen, setIsCreativeFormOpen] = useState(false)
 
@@ -65,7 +77,10 @@ const CreateRecurringCampaignFormComponent = ({ onClose }: Props) => {
   }
 
   const submitCurrentStep = useCallback(() => {
-    document.getElementById(getWizardFormId(wizardFormId, step))?.requestSubmit()
+    const form = document.getElementById(
+      getWizardFormId(wizardFormId, step)
+    ) as HTMLFormElement | null
+    form?.requestSubmit()
   }, [step, wizardFormId])
 
   function handleClose() {

@@ -1,25 +1,19 @@
-import { Avatar, Box, Flex, Stack, Text } from '@chakra-ui/react'
+import { Box, Flex, Heading, Stack, Text } from '@chakra-ui/react'
 import { memo, useMemo } from 'react'
 
 import { useWhiteLabel } from '@/config'
-import { useAuth } from '@/context/AuthContext'
 
-import { DashboardIncentivizedSalesPanel } from '../DashboardIncentivizedSalesPanel/DashboardIncentivizedSalesPanel'
+export type HomeHeroAside = { label: string; value: string; caption: string }
 
-function getGreeting() {
-  const hour = new Date().getHours()
-  if (hour < 12) return 'Bom dia'
-  if (hour < 18) return 'Boa tarde'
-  return 'Boa noite'
+type HomeHeroProps = {
+  eyebrow: string
+  title: string
+  subtitle: string
+  aside?: HomeHeroAside | null
 }
 
-function DashboardHeroBannerBase() {
-  const { colorPalette, colors, texts } = useWhiteLabel()
-  const { selectedCompany, user } = useAuth()
-
-  const restaurantName = selectedCompany?.name ?? texts.appShortName
-  const userName = user?.userName?.split(' ')[0] ?? 'aí'
-  const greeting = getGreeting()
+function HomeHeroBase({ eyebrow, title, subtitle, aside }: HomeHeroProps) {
+  const { colorPalette, colors } = useWhiteLabel()
 
   const gridStyle = useMemo(
     () => ({
@@ -28,10 +22,9 @@ function DashboardHeroBannerBase() {
         linear-gradient(to bottom, color-mix(in srgb, ${colors.primary} 12%, transparent) 1px, transparent 1px)
       `,
       backgroundSize: '28px 28px',
-      maskImage:
-        'linear-gradient(to right, black 0%, black 55%, transparent 100%)',
+      maskImage: 'linear-gradient(to right, black 0%, black 55%, transparent 100%)',
     }),
-    [colors.primary]
+    [colors.primary],
   )
 
   return (
@@ -41,7 +34,6 @@ function DashboardHeroBannerBase() {
       borderRadius="xl"
       borderWidth="1px"
       colorPalette={colorPalette}
-      minH={{ base: 'auto', md: '200px' }}
       overflow="hidden"
       position="relative"
       w="full"
@@ -57,7 +49,6 @@ function DashboardHeroBannerBase() {
         top={0}
         zIndex={2}
       />
-
       <Box
         aria-hidden
         css={gridStyle}
@@ -67,7 +58,6 @@ function DashboardHeroBannerBase() {
         position="absolute"
         zIndex={0}
       />
-
       <Box
         aria-hidden
         bg={`linear-gradient(135deg, color-mix(in srgb, ${colors.primary} 35%, transparent) 0%, transparent 55%)`}
@@ -80,7 +70,7 @@ function DashboardHeroBannerBase() {
       <Flex
         align={{ base: 'stretch', md: 'center' }}
         direction={{ base: 'column', md: 'row' }}
-        gap={{ base: 5, md: 6 }}
+        gap={{ base: 5, md: 8 }}
         justify="space-between"
         minH={{ md: '200px' }}
         position="relative"
@@ -88,63 +78,81 @@ function DashboardHeroBannerBase() {
         py={{ base: 6, md: 7 }}
         zIndex={1}
       >
-        <Flex
-          align={{ base: 'flex-start', md: 'center' }}
+        <Stack
           flex={1}
-          gap={{ base: 4, md: 6 }}
+          gap={2}
           minW={0}
         >
-          <Avatar.Root
-            borderColor="colorPalette.solid"
-            borderWidth="3px"
-            boxSize={{ base: '96px', md: '120px' }}
-            flexShrink={0}
+          <Text
+            color={{ base: 'whiteAlpha.700', _dark: 'fg.muted' }}
+            fontSize="xs"
+            fontWeight="semibold"
+            letterSpacing="0.08em"
+          >
+            {eyebrow}
+          </Text>
+          <Heading
+            as="h2"
+            color={{ base: 'fg.inverted', _dark: 'fg' }}
             fontSize={{ base: '2xl', md: '3xl' }}
+            fontWeight="bold"
+            letterSpacing="-0.02em"
+            lineHeight="1.15"
+            maxW="22ch"
           >
-            {selectedCompany?.avatarUrl ? (
-              <Avatar.Image
-                alt={restaurantName}
-                src={selectedCompany.avatarUrl}
-              />
-            ) : null}
-            <Avatar.Fallback name={restaurantName} />
-          </Avatar.Root>
+            {title}
+          </Heading>
+          <Text
+            color={{ base: 'whiteAlpha.800', _dark: 'fg.muted' }}
+            fontSize={{ base: 'sm', md: 'md' }}
+            lineHeight="1.45"
+            maxW="52ch"
+          >
+            {subtitle}
+          </Text>
+        </Stack>
 
+        {aside ? (
           <Stack
-            flex={1}
-            gap={1.5}
-            minW={0}
+            bg="whiteAlpha.100"
+            borderColor="whiteAlpha.200"
+            borderRadius="lg"
+            borderWidth="1px"
+            flexShrink={0}
+            gap={1}
+            maxW={{ md: '260px' }}
+            px={5}
+            py={4}
           >
+            <Text
+              color={{ base: 'whiteAlpha.700', _dark: 'fg.muted' }}
+              fontSize="xs"
+              fontWeight="semibold"
+              letterSpacing="0.06em"
+              textTransform="uppercase"
+            >
+              {aside.label}
+            </Text>
             <Text
               color={{ base: 'fg.inverted', _dark: 'fg' }}
-              fontSize={{ base: '2xl', md: '3xl' }}
+              fontSize={{ base: 'xl', md: '2xl' }}
               fontWeight="bold"
-              letterSpacing="-0.02em"
-              lineHeight="1.15"
+              lineClamp={2}
+              lineHeight="1.2"
             >
-              {greeting}, {userName}
+              {aside.value}
             </Text>
-
             <Text
               color={{ base: 'whiteAlpha.800', _dark: 'fg.muted' }}
-              fontSize={{ base: 'sm', md: 'md' }}
-              fontWeight="medium"
-              lineHeight="1.45"
-              maxW="42ch"
+              fontSize="sm"
             >
-              Sua base, seus resultados e tudo o que a plataforma faz por você.
+              {aside.caption}
             </Text>
           </Stack>
-        </Flex>
-
-        <DashboardIncentivizedSalesPanel />
+        ) : null}
       </Flex>
     </Box>
   )
 }
 
-const DashboardHeroBanner = memo(
-  DashboardHeroBannerBase
-) as typeof DashboardHeroBannerBase
-
-export { DashboardHeroBanner }
+export const HomeHero = memo(HomeHeroBase)

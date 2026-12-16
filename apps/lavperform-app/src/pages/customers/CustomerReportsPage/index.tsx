@@ -6,10 +6,14 @@ import {
   DashboardOpsMetrics,
   DashboardTodaySales,
   DashboardTopCustomersRank,
+  IncentivizedSalesCard,
 } from '@/components'
+import { useAuth } from '@/context/AuthContext'
 
 /** Relatórios do dia, que saíram da Início porque mudam a cada venda. */
 export function CustomerReportsPage() {
+  const { selectedCompany } = useAuth()
+
   return (
     <AppContentLayout
       icon={<LuFileChartColumn />}
@@ -33,6 +37,10 @@ export function CustomerReportsPage() {
           </Stack>
           <DashboardOpsMetrics />
         </Stack>
+
+        {selectedCompany?.showIncentivizedSales === true ? (
+          <IncentivizedSalesCard />
+        ) : null}
 
         <DashboardTopCustomersRank />
 
