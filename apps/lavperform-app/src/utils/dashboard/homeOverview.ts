@@ -1,5 +1,7 @@
-import type { CustomerInsightSegment, DashCustomersInsightsProps } from '@/types'
+import type { CustomerInsightSegment, CustomerInsightsPatterns, DashCustomersInsightsProps } from '@/types'
 import { RFV_SEARCH_PARAM, serializeRfvParam } from '@/utils/customers/rfvSearchParam'
+import { formatCurrency } from '@/utils/money'
+import { orderDayLabel } from '@/utils/weekdays'
 
 export type HomeVariant = 'base' | 'contacts' | 'empty'
 
@@ -178,4 +180,16 @@ export function getBaseSubtitle(active: number, novos: number): string {
   const activeText = plural(active, '1 cliente ativo', `${formatCount(active)} clientes ativos`)
   const newText = plural(novos, '1 novo', `${formatCount(novos)} novos`)
   return `Você tem ${activeText} e ${newText}. Veja abaixo por onde começar.`
+}
+
+/** Ticket médio com o dia mais forte da base; null quando a integração não traz ticket. */
+export function getTicketInsight(
+  patterns: CustomerInsightsPatterns | undefined,
+): { value: string; caption: string } | null {
+  if (!patterns || !(patterns.averageTicket > 0)) return null
+  const topDay = patterns.topOrderDays?.[0]
+  return {
+    value: formatCurrency(patterns.averageTicket),
+    caption: topDay ? `${orderDayLabel(topDay.day)} é o dia mais forte` : 'por compra',
+  }
 }

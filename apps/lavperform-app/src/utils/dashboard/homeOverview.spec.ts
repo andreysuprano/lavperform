@@ -12,6 +12,7 @@ import {
   getHistoryCount,
   getHomeVariant,
   getLostInsight,
+  getTicketInsight,
   newCampaignHref,
 } from './homeOverview'
 
@@ -164,5 +165,21 @@ describe('homeOverview', () => {
       'Você tem 665 clientes ativos e 557 novos. Veja abaixo por onde começar.',
     )
     expect(getBaseSubtitle(1, 1)).toBe('Você tem 1 cliente ativo e 1 novo. Veja abaixo por onde começar.')
+  })
+
+  it('ticket médio vem com o dia mais forte, e some sem ticket', () => {
+    const ticket = getTicketInsight({
+      averageTicket: 47.9,
+      topOrderDays: [
+        { day: 'saturday', count: 812 },
+        { day: 'friday', count: 604 },
+      ],
+    })
+    expect(ticket?.value).toMatch(/^R\$\s47,90$/)
+    expect(ticket?.caption).toBe('Sábado é o dia mais forte')
+
+    expect(getTicketInsight({ averageTicket: 47.9, topOrderDays: [] })?.caption).toBe('por compra')
+    expect(getTicketInsight({ averageTicket: 0, topOrderDays: [{ day: 'friday', count: 3 }] })).toBeNull()
+    expect(getTicketInsight(undefined)).toBeNull()
   })
 })

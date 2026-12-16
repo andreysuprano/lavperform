@@ -34,3 +34,6 @@ export function HomeSectionTitle({ title, subtitle }: { title: string; subtitle?
     </Stack>
   )
 }
+
+/** Colunas da área principal: conteúdo largo à esquerda, ações à direita a partir do xl. */
+export const HOME_MAIN_GRID = { base: '1fr', xl: '1.6fr 1fr' }

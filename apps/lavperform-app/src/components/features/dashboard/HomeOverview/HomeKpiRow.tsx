@@ -17,15 +17,19 @@ export type KpiItem = {
 
 function HomeKpiRowBase({ items }: { items: KpiItem[] }) {
   const cardProps = useHomeCardProps()
+  // Duas colunas até o lg; com número ímpar de cartões, o primeiro ocupa a linha toda.
+  const oddCount = items.length % 2 === 1
 
   return (
     <SimpleGrid
-      columns={{ base: 1, sm: 2, lg: 4 }}
+      columns={{ base: 2, lg: Math.min(items.length, 4) }}
       gap={3}
     >
-      {items.map(({ badge, caption, highlight, icon: ItemIcon, id, label, muted, value }) => (
+      {items.map(({ badge, caption, highlight, icon: ItemIcon, id, label, muted, value }, index) => (
         <Card.Root
+          gridColumn={oddCount && index === 0 ? { base: 'span 2', lg: 'auto' } : undefined}
           key={id}
+          minW={0}
           size="sm"
           {...(highlight
             ? { bg: 'bg.inverted', borderColor: 'bg.inverted', color: 'fg.inverted' }
@@ -36,11 +40,16 @@ function HomeKpiRowBase({ items }: { items: KpiItem[] }) {
             p={4}
           >
             <HStack
+              align="flex-start"
               color={highlight ? 'inherit' : 'fg.muted'}
               gap={2}
               opacity={highlight ? 0.8 : 1}
             >
-              <Icon boxSize={4}>
+              <Icon
+                boxSize={4}
+                flexShrink={0}
+                mt="2px"
+              >
                 <ItemIcon />
               </Icon>
               <Text

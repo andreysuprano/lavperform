@@ -16,6 +16,7 @@ function HomeOverviewBase() {
   const { texts } = useWhiteLabel()
   const { data, isError } = useDashboardCustomersInsights(selectedCompany?.id)
   const storeName = selectedCompany?.name ?? texts.appShortName
+  const storeLogo = selectedCompany?.avatarUrl || undefined
 
   if (!data) {
     if (isError) {
@@ -57,6 +58,7 @@ function HomeOverviewBase() {
     return (
       <HomeBaseView
         data={data}
+        storeLogo={storeLogo}
         storeName={storeName}
       />
     )
@@ -67,12 +69,18 @@ function HomeOverviewBase() {
       <HomeContactsView
         companyId={selectedCompany?.id}
         data={data}
+        storeLogo={storeLogo}
         storeName={storeName}
       />
     )
   }
 
-  return <HomeEmptyView storeName={storeName} />
+  return (
+    <HomeEmptyView
+      storeLogo={storeLogo}
+      storeName={storeName}
+    />
+  )
 }
 
 export const HomeOverview = memo(HomeOverviewBase)

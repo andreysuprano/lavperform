@@ -1,4 +1,4 @@
-import { Badge, Grid, Text } from '@chakra-ui/react'
+import { Badge, Grid, type GridProps, Text } from '@chakra-ui/react'
 import { memo } from 'react'
 
 import { shellDark } from '@/components/layout/AppLayout/shellPalette'
@@ -10,11 +10,23 @@ import { useCustomerSummary } from '@/context/CustomerSummaryContext'
 interface Props {
   selectedSegmentations?: string[]
   onSegmentationToggle?: (segmentation: string) => void
+  /** Colunas da grade; o padrão segue a largura da tela. */
+  templateColumns?: GridProps['templateColumns']
+}
+
+const DEFAULT_COLUMNS: GridProps['templateColumns'] = {
+  base: 'repeat(2, 1fr)',
+  sm: 'repeat(2, 1fr)',
+  md: 'repeat(3, 1fr)',
+  lg: 'repeat(4, 1fr)',
+  xl: 'repeat(6, 1fr)',
+  '2xl': 'repeat(8, 1fr)',
 }
 
 const CustomerSummaryWidgetComponent = ({
   selectedSegmentations,
   onSegmentationToggle,
+  templateColumns = DEFAULT_COLUMNS,
 }: Props) => {
   const { colors } = useWhiteLabel()
   const { customersSummary } = useCustomerSummary()
@@ -28,14 +40,7 @@ const CustomerSummaryWidgetComponent = ({
   return (
     <Grid
       gap={2}
-      templateColumns={{
-        base: 'repeat(2, 1fr)',
-        sm: 'repeat(2, 1fr)',
-        md: 'repeat(3, 1fr)',
-        lg: 'repeat(4, 1fr)',
-        xl: 'repeat(6, 1fr)',
-        '2xl': 'repeat(8, 1fr)',
-      }}
+      templateColumns={templateColumns}
     >
       {customersSummary.map((card, idx) => {
         const isSelected =
@@ -60,8 +65,10 @@ const CustomerSummaryWidgetComponent = ({
             borderWidth="1px"
             colorPalette="gray"
             cursor={onSegmentationToggle ? 'pointer' : 'default'}
+            gap={2}
             justifyContent="space-between"
             key={idx}
+            minW={0}
             onClick={
               canToggle
                 ? () => onSegmentationToggle?.(card.segmentation)
@@ -73,18 +80,22 @@ const CustomerSummaryWidgetComponent = ({
             transition="border-color 0.15s ease, background 0.15s ease"
             userSelect="none"
             variant="outline"
+            whiteSpace="normal"
           >
             <Text
               as="span"
               color="fg"
               fontSize="xs"
               fontWeight="medium"
+              lineHeight="1.3"
+              minW={0}
             >
               {card.icon} {card.label}
             </Text>
             <Text
               as="span"
               color="fg"
+              flexShrink={0}
               fontSize="sm"
               fontVariantNumeric="tabular-nums"
               fontWeight="bold"
