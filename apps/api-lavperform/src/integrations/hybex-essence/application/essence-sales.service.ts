@@ -1,4 +1,10 @@
-import { Injectable, Logger, Inject, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  Inject,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
 import { EssenceService } from '../api/essence.service';
@@ -9,6 +15,7 @@ import {
   EssenceTicket,
 } from '../api/essence.types';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { RedisService } from '../../../common/redis/redis.service';
 import { QUEUE_NAMES } from '../../../common/queue/queue.constants';
 import { IDigitalMenuIntegrationRepository } from '../../../partners/domain/digital-menu-integration.repository.interface';
 import { CustomerIdentityService } from '../../../customers/application/customer-identity.service';
@@ -30,6 +37,10 @@ import { HybexEssenceImportHistoricalSalesDto } from './dto/import-historical-sa
 import { resolveStoreDdd } from '../../agidez/mappings/store-ddd';
 
 const PARTNER_SLUG = 'HYBEX_ESSENCE';
+const CATALOG_CACHE_TTL_SECONDS = 24 * 60 * 60;
+
+/** Telefone por código de cliente; null = código já consultado, sem telefone. */
+type CatalogPhones = Record<string, string | null>;
 
 @Injectable()
 export class HybexEssenceSalesService {
@@ -46,6 +57,7 @@ export class HybexEssenceSalesService {
     private readonly salesImportQueue: Queue,
     @InjectQueue(QUEUE_NAMES.HYBEX_ESSENCE_SALE_PROCESS)
     private readonly saleProcessQueue: Queue,
+    @Optional() private readonly redis?: RedisService,
   ) {}
 
   async processDailySales(companyId: string, date: string): Promise<void> {
@@ -58,10 +70,6 @@ export class HybexEssenceSalesService {
     }
 
     const credentials = this.toCredentials(integration);
-    const catalogPhones = await this.buildCatalogPhoneMap(
-      companyId,
-      credentials,
-    );
     const tickets = (
       await this.essenceService.listTicketsForDay(credentials, date)
     )
@@ -70,6 +78,12 @@ export class HybexEssenceSalesService {
 
     this.logger.log(
       `${tickets.length} tickets Essence para empresa ${companyId} - ${date}`,
+    );
+
+    const catalogPhones = await this.resolveCatalogPhones(
+      companyId,
+      credentials,
+      tickets,
     );
 
     await this.enqueueTicketsForSale(
@@ -101,10 +115,6 @@ export class HybexEssenceSalesService {
     }
 
     const credentials = this.toCredentials(integration);
-    const catalogPhones =
-      options?.catalogPhones ??
-      (await this.buildCatalogPhoneMap(companyId, credentials));
-
     const { rawTickets, source } = await this.fetchTicketsForBackfill(
       credentials,
       startDate,
@@ -122,6 +132,10 @@ export class HybexEssenceSalesService {
     this.logger.log(
       `${tickets.length} tickets Essence (${startDate} → ${endDate}) para empresa ${companyId} — API ${rawTickets.length} (${source}), no intervalo ${inRange.length}`,
     );
+
+    const catalogPhones =
+      options?.catalogPhones ??
+      (await this.resolveCatalogPhones(companyId, credentials, tickets));
 
     await this.enqueueTicketsForSale(
       companyId,
@@ -171,11 +185,11 @@ export class HybexEssenceSalesService {
       companyId,
       catalog,
     );
-    const catalogPhones = await this.buildCatalogPhoneMap(
-      companyId,
-      credentials,
-      catalog,
-    );
+    const phones = await this.buildCatalogPhones(companyId, catalog);
+    if (catalog.length > 0) {
+      await this.writeCatalogCache(companyId, credentials.storeGuid, phones);
+    }
+    const catalogPhones = this.toPhoneMap(phones);
 
     const sales = await this.processSalesBackfill(
       companyId,
@@ -232,7 +246,7 @@ export class HybexEssenceSalesService {
           ticket,
           storeGuid,
           clientePhone: ticket.Cliente?.Codigo
-            ? catalogPhones.get(ticket.Cliente.Codigo)
+            ? catalogPhones.get(ticket.Cliente.Codigo.trim())
             : undefined,
         },
         opts: {
@@ -244,22 +258,104 @@ export class HybexEssenceSalesService {
     }
   }
 
-  private async buildCatalogPhoneMap(
+  /**
+   * O ticket não traz telefone, só o código do cliente. Baixar o cadastro custa
+   * dezenas de chamadas, então só acontece sem cache ou com cliente desconhecido.
+   */
+  private async resolveCatalogPhones(
     companyId: string,
     credentials: EssenceCredentials,
-    customers?: EssenceCliente[],
+    tickets: EssenceTicket[],
   ): Promise<Map<string, string>> {
+    const codes = tickets
+      .map((ticket) => ticket.Cliente?.Codigo?.trim())
+      .filter((code): code is string => Boolean(code));
+    if (codes.length === 0) return new Map();
+
+    const cached = await this.readCatalogCache(
+      companyId,
+      credentials.storeGuid,
+    );
+    if (cached && codes.every((code) => Object.hasOwn(cached, code))) {
+      return this.toPhoneMap(cached);
+    }
+
+    const customers = await this.essenceService.listAllCustomers(credentials);
+    const phones = await this.buildCatalogPhones(companyId, customers);
+    if (customers.length > 0) {
+      // Códigos ausentes do cadastro ficam como null para não baixar de novo.
+      const missing = [...Object.keys(cached ?? {}), ...codes];
+      for (const code of missing) {
+        if (!Object.hasOwn(phones, code)) phones[code] = null;
+      }
+      await this.writeCatalogCache(companyId, credentials.storeGuid, phones);
+    }
+    return this.toPhoneMap(phones);
+  }
+
+  private async buildCatalogPhones(
+    companyId: string,
+    customers: EssenceCliente[],
+  ): Promise<CatalogPhones> {
     const storeDdd = await this.storeDddFor(companyId);
-    const rows =
-      customers ?? (await this.essenceService.listAllCustomers(credentials));
-    const map = new Map<string, string>();
-    for (const customer of rows) {
+    const phones: CatalogPhones = {};
+    for (const customer of customers) {
       const code = customer.Codigo?.trim();
       if (!code) continue;
-      const phone = essenceCustomerPhone(customer.Telefones, storeDdd);
-      if (phone) map.set(code, phone);
+      phones[code] =
+        essenceCustomerPhone(customer.Telefones, storeDdd) ??
+        phones[code] ??
+        null;
     }
-    return map;
+    return phones;
+  }
+
+  private toPhoneMap(phones: CatalogPhones): Map<string, string> {
+    return new Map(
+      Object.entries(phones).filter(
+        (entry): entry is [string, string] => entry[1] !== null,
+      ),
+    );
+  }
+
+  private catalogCacheKey(companyId: string, storeGuid: string): string {
+    return `essence:customer-phones:${companyId}:${storeGuid}`;
+  }
+
+  private async readCatalogCache(
+    companyId: string,
+    storeGuid: string,
+  ): Promise<CatalogPhones | null> {
+    try {
+      return (
+        (await this.redis?.getJson<CatalogPhones>(
+          this.catalogCacheKey(companyId, storeGuid),
+        )) ?? null
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Falha ao ler cache de clientes Essence da empresa ${companyId}: ${(error as Error).message}`,
+      );
+      return null;
+    }
+  }
+
+  private async writeCatalogCache(
+    companyId: string,
+    storeGuid: string,
+    phones: CatalogPhones,
+  ): Promise<void> {
+    try {
+      await this.redis?.setJson(
+        this.catalogCacheKey(companyId, storeGuid),
+        phones,
+        CATALOG_CACHE_TTL_SECONDS,
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Falha ao gravar cache de clientes Essence da empresa ${companyId}: ${(error as Error).message}`,
+      );
+    }
   }
 
   private async syncCustomersFromCatalog(

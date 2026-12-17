@@ -4,6 +4,7 @@ import { BullModule } from '@nestjs/bull';
 import { BullBoardModule } from '@bull-board/nestjs';
 import { BullAdapter } from '@bull-board/api/bullAdapter';
 import { PrismaModule } from '../../prisma/prisma.module';
+import { RedisModule } from '../../common/redis/redis.module';
 import { PartnersModule } from '../../partners/partners.module';
 import { CustomersModule } from '../../customers/customers.module';
 import { OrderModule } from '../../orders/order.module';
@@ -21,6 +22,7 @@ import { SalesImportModule } from '../sales-import/sales-import.module';
   imports: [
     HttpModule,
     PrismaModule,
+    RedisModule,
     SalesImportModule,
     PartnersModule,
     CustomersModule,
