@@ -25,6 +25,10 @@ import {
   buildUtcDateOnlyRange,
   resolveImportDateRange,
 } from '../../import-date-range.util';
+import {
+  previousUtcDateOnly,
+  utcDateOnly,
+} from '../../sales-import/sales-import-schedule';
 import { DigitalMenuIntegration } from '../../../partners/domain/digital-menu-integration.entity';
 import {
   EssenceSaleMapping,
@@ -41,6 +45,14 @@ const CATALOG_CACHE_TTL_SECONDS = 24 * 60 * 60;
 
 /** Telefone por código de cliente; null = código já consultado, sem telefone. */
 type CatalogPhones = Record<string, string | null>;
+
+interface CatalogCache {
+  /** Última carga completa: define a validade do cache. */
+  fullSyncAt: number;
+  /** Última busca, completa ou filtrada: início da próxima busca filtrada. */
+  syncedAt: number;
+  phones: CatalogPhones;
+}
 
 @Injectable()
 export class HybexEssenceSalesService {
@@ -180,6 +192,7 @@ export class HybexEssenceSalesService {
     }
 
     const credentials = this.toCredentials(integration);
+    const syncedAt = Date.now();
     const catalog = await this.essenceService.listAllCustomers(credentials);
     const { synced, skipped } = await this.syncCustomersFromCatalog(
       companyId,
@@ -187,7 +200,11 @@ export class HybexEssenceSalesService {
     );
     const phones = await this.buildCatalogPhones(companyId, catalog);
     if (catalog.length > 0) {
-      await this.writeCatalogCache(companyId, credentials.storeGuid, phones);
+      await this.writeCatalogCache(companyId, credentials.storeGuid, {
+        fullSyncAt: syncedAt,
+        syncedAt,
+        phones,
+      });
     }
     const catalogPhones = this.toPhoneMap(phones);
 
@@ -259,38 +276,97 @@ export class HybexEssenceSalesService {
   }
 
   /**
-   * O ticket não traz telefone, só o código do cliente. Baixar o cadastro custa
-   * dezenas de chamadas, então só acontece sem cache ou com cliente desconhecido.
+   * O ticket não traz telefone, só o código do cliente. A carga completa custa
+   * dezenas de chamadas e roda uma vez por dia; cliente desconhecido no meio do
+   * dia é buscado com filtro.
    */
   private async resolveCatalogPhones(
     companyId: string,
     credentials: EssenceCredentials,
     tickets: EssenceTicket[],
   ): Promise<Map<string, string>> {
-    const codes = tickets
-      .map((ticket) => ticket.Cliente?.Codigo?.trim())
-      .filter((code): code is string => Boolean(code));
+    const codes = [
+      ...new Set(
+        tickets
+          .map((ticket) => ticket.Cliente?.Codigo?.trim())
+          .filter((code): code is string => Boolean(code)),
+      ),
+    ];
     if (codes.length === 0) return new Map();
 
     const cached = await this.readCatalogCache(
       companyId,
       credentials.storeGuid,
     );
-    if (cached && codes.every((code) => Object.hasOwn(cached, code))) {
-      return this.toPhoneMap(cached);
+    if (cached) {
+      const unknown = codes.filter((code) => !Object.hasOwn(cached.phones, code));
+      if (unknown.length === 0) return this.toPhoneMap(cached.phones);
+
+      const updated = await this.addUnknownCustomers(
+        companyId,
+        credentials,
+        cached,
+        unknown,
+      );
+      if (updated) return this.toPhoneMap(updated.phones);
     }
 
+    const syncedAt = Date.now();
     const customers = await this.essenceService.listAllCustomers(credentials);
     const phones = await this.buildCatalogPhones(companyId, customers);
     if (customers.length > 0) {
-      // Códigos ausentes do cadastro ficam como null para não baixar de novo.
-      const missing = [...Object.keys(cached ?? {}), ...codes];
-      for (const code of missing) {
-        if (!Object.hasOwn(phones, code)) phones[code] = null;
-      }
-      await this.writeCatalogCache(companyId, credentials.storeGuid, phones);
+      this.markMissing(phones, [...Object.keys(cached?.phones ?? {}), ...codes]);
+      await this.writeCatalogCache(companyId, credentials.storeGuid, {
+        fullSyncAt: syncedAt,
+        syncedAt,
+        phones,
+      });
     }
     return this.toPhoneMap(phones);
+  }
+
+  /** Retorna null se a busca filtrada falhar; quem chama faz a carga completa. */
+  private async addUnknownCustomers(
+    companyId: string,
+    credentials: EssenceCredentials,
+    cached: CatalogCache,
+    unknown: string[],
+  ): Promise<CatalogCache | null> {
+    const syncedAt = Date.now();
+    try {
+      const recent = await this.essenceService.listCustomersRegisteredBetween(
+        credentials,
+        previousUtcDateOnly(new Date(cached.syncedAt)),
+        utcDateOnly(new Date(syncedAt)),
+      );
+      const found = new Set(recent.map((customer) => customer.Codigo?.trim()));
+      const older = unknown.filter((code) => !found.has(code));
+      const byCode =
+        older.length > 0
+          ? await this.essenceService.listCustomersByCodes(credentials, older)
+          : [];
+
+      const phones = {
+        ...cached.phones,
+        ...(await this.buildCatalogPhones(companyId, [...recent, ...byCode])),
+      };
+      this.markMissing(phones, unknown);
+      const updated = { fullSyncAt: cached.fullSyncAt, syncedAt, phones };
+      await this.writeCatalogCache(companyId, credentials.storeGuid, updated);
+      return updated;
+    } catch (error) {
+      this.logger.warn(
+        `Busca filtrada de clientes Essence falhou para empresa ${companyId}; fazendo carga completa: ${(error as Error).message}`,
+      );
+      return null;
+    }
+  }
+
+  /** Códigos ausentes do cadastro ficam como null para não buscar de novo. */
+  private markMissing(phones: CatalogPhones, codes: string[]): void {
+    for (const code of codes) {
+      if (!Object.hasOwn(phones, code)) phones[code] = null;
+    }
   }
 
   private async buildCatalogPhones(
@@ -319,16 +395,16 @@ export class HybexEssenceSalesService {
   }
 
   private catalogCacheKey(companyId: string, storeGuid: string): string {
-    return `essence:customer-phones:${companyId}:${storeGuid}`;
+    return `essence:customer-catalog:${companyId}:${storeGuid}`;
   }
 
   private async readCatalogCache(
     companyId: string,
     storeGuid: string,
-  ): Promise<CatalogPhones | null> {
+  ): Promise<CatalogCache | null> {
     try {
       return (
-        (await this.redis?.getJson<CatalogPhones>(
+        (await this.redis?.getJson<CatalogCache>(
           this.catalogCacheKey(companyId, storeGuid),
         )) ?? null
       );
@@ -343,13 +419,16 @@ export class HybexEssenceSalesService {
   private async writeCatalogCache(
     companyId: string,
     storeGuid: string,
-    phones: CatalogPhones,
+    catalog: CatalogCache,
   ): Promise<void> {
+    const ageSeconds = Math.floor((Date.now() - catalog.fullSyncAt) / 1000);
+    const ttlSeconds = CATALOG_CACHE_TTL_SECONDS - ageSeconds;
+    if (ttlSeconds <= 0) return;
     try {
       await this.redis?.setJson(
         this.catalogCacheKey(companyId, storeGuid),
-        phones,
-        CATALOG_CACHE_TTL_SECONDS,
+        catalog,
+        ttlSeconds,
       );
     } catch (error) {
       this.logger.warn(
