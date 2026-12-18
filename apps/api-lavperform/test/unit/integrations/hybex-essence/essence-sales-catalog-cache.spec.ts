@@ -34,6 +34,8 @@ describe('HybexEssenceSalesService — cache do cadastro de clientes', () => {
   let redis: InMemoryRedis;
   let api: {
     listAllCustomers: jest.Mock;
+    listCustomersRegisteredBetween: jest.Mock;
+    listCustomersByCodes: jest.Mock;
     listTicketsForDay: jest.Mock;
     listTicketsInDateRange: jest.Mock;
     listTicketsForEachDay: jest.Mock;
@@ -71,12 +73,20 @@ describe('HybexEssenceSalesService — cache do cadastro de clientes', () => {
       data.clientePhone,
     ]);
 
+  const setNow = (iso: string) =>
+    jest.spyOn(Date, 'now').mockReturnValue(Date.parse(iso));
+
+  afterEach(() => jest.restoreAllMocks());
+
   beforeEach(() => {
+    setNow('2026-12-17T12:00:00.000Z');
     redis = new InMemoryRedis();
     api = {
       listAllCustomers: jest
         .fn()
         .mockResolvedValue([customer('A', '5511999990001')]),
+      listCustomersRegisteredBetween: jest.fn().mockResolvedValue([]),
+      listCustomersByCodes: jest.fn().mockResolvedValue([]),
       listTicketsForDay: jest.fn().mockResolvedValue([ticket(1, 'A')]),
       listTicketsInDateRange: jest.fn().mockResolvedValue([ticket(1, 'A')]),
       listTicketsForEachDay: jest.fn().mockResolvedValue([]),
@@ -111,19 +121,71 @@ describe('HybexEssenceSalesService — cache do cadastro de clientes', () => {
     expect(api.listAllCustomers).not.toHaveBeenCalled();
   });
 
-  it('atualiza o cadastro quando um cliente novo compra', async () => {
+  it('busca só os cadastros recentes quando um cliente novo compra', async () => {
     const service = build();
     await service.processDailySales(COMPANY_ID, '2026-12-17');
 
-    api.listAllCustomers.mockResolvedValue([
-      customer('A', '5511999990001'),
+    setNow('2026-12-17T18:00:00.000Z');
+    api.listCustomersRegisteredBetween.mockResolvedValue([
       customer('B', '5511999990002'),
     ]);
     api.listTicketsForDay.mockResolvedValue([ticket(1, 'A'), ticket(2, 'B')]);
     await service.processDailySales(COMPANY_ID, '2026-12-17');
+    await service.processDailySales(COMPANY_ID, '2026-12-17');
+
+    expect(api.listAllCustomers).toHaveBeenCalledTimes(1);
+    expect(api.listCustomersByCodes).not.toHaveBeenCalled();
+    expect(api.listCustomersRegisteredBetween).toHaveBeenCalledTimes(1);
+    expect(api.listCustomersRegisteredBetween).toHaveBeenCalledWith(
+      expect.anything(),
+      '2026-12-16',
+      '2026-12-17',
+    );
+    expect(phonesEnqueued().slice(1, 3)).toEqual([
+      [1, '5511999990001'],
+      [2, '5511999990002'],
+    ]);
+  });
+
+  it('busca pelo código quem não está entre os cadastros recentes', async () => {
+    const service = build();
+    await service.processDailySales(COMPANY_ID, '2026-12-17');
+
+    api.listCustomersByCodes.mockResolvedValue([
+      customer('C', '5511999990003'),
+    ]);
+    api.listTicketsForDay.mockResolvedValue([ticket(3, 'C'), ticket(4, 'C')]);
+    await service.processDailySales(COMPANY_ID, '2026-12-17');
+
+    expect(api.listAllCustomers).toHaveBeenCalledTimes(1);
+    expect(api.listCustomersByCodes).toHaveBeenCalledWith(expect.anything(), [
+      'C',
+    ]);
+    expect(phonesEnqueued()).toContainEqual([3, '5511999990003']);
+  });
+
+  it('volta para a carga completa se a busca filtrada falhar', async () => {
+    const service = build();
+    await service.processDailySales(COMPANY_ID, '2026-12-17');
+
+    api.listCustomersRegisteredBetween.mockRejectedValue(new Error('filtro'));
+    api.listAllCustomers.mockResolvedValue([customer('B', '5511999990002')]);
+    api.listTicketsForDay.mockResolvedValue([ticket(2, 'B')]);
+    await service.processDailySales(COMPANY_ID, '2026-12-17');
 
     expect(api.listAllCustomers).toHaveBeenCalledTimes(2);
     expect(phonesEnqueued()).toContainEqual([2, '5511999990002']);
+  });
+
+  it('a busca filtrada não adia a carga completa diária', async () => {
+    const service = build();
+    await service.processDailySales(COMPANY_ID, '2026-12-17');
+
+    setNow('2026-12-18T06:00:00.000Z');
+    api.listTicketsForDay.mockResolvedValue([ticket(2, 'B')]);
+    await service.processDailySales(COMPANY_ID, '2026-12-18');
+
+    expect(redis.ttls).toEqual([ONE_DAY_SECONDS, 6 * 60 * 60]);
   });
 
   it('não baixa de novo por cliente sem telefone', async () => {
@@ -143,7 +205,8 @@ describe('HybexEssenceSalesService — cache do cadastro de clientes', () => {
       await service.processDailySales(COMPANY_ID, '2026-12-17');
     }
 
-    expect(api.listAllCustomers).toHaveBeenCalledTimes(2);
+    expect(api.listAllCustomers).toHaveBeenCalledTimes(1);
+    expect(api.listCustomersByCodes).toHaveBeenCalledTimes(1);
   });
 
   it('não guarda cadastro vazio', async () => {

@@ -131,6 +131,51 @@ export class EssenceService {
   async listAllCustomers(
     credentials: EssenceCredentials,
   ): Promise<EssenceCliente[]> {
+    return this.listCustomers(credentials);
+  }
+
+  /** Filtra pela data de cadastro (GMT 0); não traz clientes só alterados. */
+  async listCustomersRegisteredBetween(
+    credentials: EssenceCredentials,
+    startDate: string,
+    endDate: string,
+  ): Promise<EssenceCliente[]> {
+    return this.listCustomers(credentials, [
+      '',
+      '',
+      `${startDate} 00:00:00`,
+      `${nextUtcDateOnly(endDate)} 00:00:00`,
+    ]);
+  }
+
+  async listCustomersByCodes(
+    credentials: EssenceCredentials,
+    codes: string[],
+  ): Promise<EssenceCliente[]> {
+    const all: EssenceCliente[] = [];
+    for (const code of codes) {
+      await this.sleep(INTER_REQUEST_DELAY_MS);
+      const rows = await this.select<EssenceCliente>(
+        credentials,
+        'pAPI_Clientes',
+        [
+          credentials.storeGuid,
+          credentials.integrationKey,
+          1,
+          CUSTOMERS_PAGE_SIZE,
+          code,
+        ],
+      );
+      all.push(...rows.filter((row) => row.Codigo?.trim() === code));
+    }
+    return all;
+  }
+
+  /** Os filtros são posicionais: código, CPF, cadastro inicial, cadastro final. */
+  private async listCustomers(
+    credentials: EssenceCredentials,
+    filters: string[] = [],
+  ): Promise<EssenceCliente[]> {
     const all: EssenceCliente[] = [];
     let page = 1;
 
@@ -143,6 +188,7 @@ export class EssenceService {
           credentials.integrationKey,
           page,
           CUSTOMERS_PAGE_SIZE,
+          ...filters,
         ],
       );
       all.push(...pageRows);
