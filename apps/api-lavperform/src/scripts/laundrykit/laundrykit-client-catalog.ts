@@ -50,12 +50,17 @@ function digitsOnly(value?: string | null): string | undefined {
   return digits.length > 0 ? digits : undefined;
 }
 
-function normalizeUserId(value?: string | null): string | undefined {
-  if (!value?.trim()) return undefined;
+const UUID_WITH_SUFFIX = /^([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})_/i;
 
-  const trimmed = value.trim();
-  const [firstPart] = trimmed.split('_');
-  return firstPart || trimmed;
+/**
+ * O ID antigo é `uuid_timestamp` e só o uuid identifica a pessoa. Desde
+ * 01/09/2026 há outros formatos, em que o trecho antes do `_` se repete entre
+ * pessoas diferentes. Esses precisam ser comparados inteiros.
+ */
+function normalizeUserId(value?: string | null): string | undefined {
+  const trimmed = value?.trim();
+  if (!trimmed) return undefined;
+  return UUID_WITH_SUFFIX.exec(trimmed)?.[1] ?? trimmed;
 }
 
 function pickDetails(user?: LaundryKitClientUser): LaundryKitClientDetails | undefined {
@@ -125,12 +130,19 @@ function splitPhoneOrCpf(identifier?: string): { phone?: string; cpf?: string } 
   return { phone: digits };
 }
 
+function isSamePerson(a: LaundryKitStoreClient, b: LaundryKitStoreClient): boolean {
+  const cpfA = pickCpf(pickDetails(a.USER));
+  const cpfB = pickCpf(pickDetails(b.USER));
+  return !cpfA || !cpfB || cpfA === cpfB;
+}
+
 export class LaundryKitClientCatalog {
   private readonly byUserId = new Map<string, LaundryKitStoreClient>();
   private readonly byIdentifier = new Map<string, LaundryKitStoreClient>();
 
   static fromClients(clients: LaundryKitStoreClient[]): LaundryKitClientCatalog {
     const catalog = new LaundryKitClientCatalog();
+    const ambiguousUserIds = new Set<string>();
 
     for (const client of clients) {
       const user = client.USER;
@@ -144,6 +156,8 @@ export class LaundryKitClientCatalog {
         .filter(Boolean) as string[];
 
       for (const userId of userIds) {
+        const known = catalog.byUserId.get(userId);
+        if (known && !isSamePerson(known, client)) ambiguousUserIds.add(userId);
         catalog.byUserId.set(userId, client);
       }
 
@@ -156,6 +170,9 @@ export class LaundryKitClientCatalog {
         catalog.byIdentifier.set(identifier, client);
       }
     }
+
+    // ID repetido em pessoas diferentes não identifica ninguém: vale o CPF da venda.
+    for (const userId of ambiguousUserIds) catalog.byUserId.delete(userId);
 
     return catalog;
   }
