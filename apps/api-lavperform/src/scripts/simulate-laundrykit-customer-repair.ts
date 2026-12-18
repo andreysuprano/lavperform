@@ -3,7 +3,6 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@prisma/client';
 import { createDatabasePool } from '../prisma/database-pool';
-import { postLaundrykitRoute } from './laundrykit/laundrykit-api.client';
 import { fetchLaundrykitClientCatalog } from './laundrykit/laundrykit-client-catalog';
 import {
   indexOrderOwners,
@@ -11,10 +10,8 @@ import {
   planFromCsv,
   planOrders,
 } from './laundrykit/laundrykit-customer-repair';
-import type {
-  LaundryKitOperation,
-  LaundryKitOperationsResponse,
-} from './laundrykit/laundrykit-operation.mapper';
+import type { LaundryKitOperation } from './laundrykit/laundrykit-operation.mapper';
+import { fetchLaundrykitOperations } from './laundrykit/laundrykit-operations.client';
 
 /**
  * SIMULA o reparo dos clientes Laundry Kit. Não grava nada: só lê o banco, em
@@ -110,11 +107,8 @@ async function main(): Promise<void> {
       const catalog = await fetchLaundrykitClientCatalog(route);
       const operations: LaundryKitOperation[] = [];
       for (let start = from; start < to; start += DAY_MS) {
-        const response = await postLaundrykitRoute<LaundryKitOperationsResponse>(route, {
-          FUNCTION: 'LKO_OPERATIONS',
-          DATA: { STORE_ID: storeId, TIMESTAMP_START: start, TIMESTAMP_LAST: start + DAY_MS - 1 },
-        });
-        operations.push(...(response.operations ?? []).filter((op) => op.OP_ID?.trim()));
+        const day = await fetchLaundrykitOperations(route, start, start + DAY_MS - 1);
+        operations.push(...day.filter((op) => op.OP_ID?.trim()));
       }
       orderPlan = planOrders(orders, customers, indexOrderOwners(operations, catalog));
 

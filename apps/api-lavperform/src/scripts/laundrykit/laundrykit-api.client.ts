@@ -89,3 +89,39 @@ export async function postLaundrykitRoute<T>(
 
   throw lastError;
 }
+
+const MAX_PAGES = 1000;
+
+/**
+ * A Laundry Kit responde em páginas: enquanto houver mais dados, devolve os
+ * campos LAST_EVALUATED_KEY_*, que precisam voltar no DATA da próxima consulta.
+ */
+export async function postLaundrykitPages<T extends object>(
+  args: LaundryKitRouteArgs,
+  functionName: string,
+  data: Record<string, unknown>,
+  cursorFields: string[],
+): Promise<T[]> {
+  const pages: T[] = [];
+  const seen = new Set<string>();
+  let cursor: Record<string, unknown> = {};
+
+  while (pages.length < MAX_PAGES) {
+    const page = await postLaundrykitRoute<T>(args, {
+      FUNCTION: functionName,
+      DATA: { ...data, ...cursor },
+    });
+    pages.push(page);
+
+    const response = page as Record<string, unknown>;
+    const values = cursorFields.map((field) => response[field] ?? '');
+    if (values.some((value) => value === '')) return pages;
+
+    const key = JSON.stringify(values);
+    if (seen.has(key)) throw new Error(`Laundry Kit repetiu a página em ${functionName}`);
+    seen.add(key);
+    cursor = Object.fromEntries(cursorFields.map((field, index) => [field, values[index]]));
+  }
+
+  throw new Error(`Laundry Kit passou de ${MAX_PAGES} páginas em ${functionName}`);
+}
