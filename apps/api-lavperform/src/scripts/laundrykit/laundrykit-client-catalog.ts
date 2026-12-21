@@ -1,4 +1,4 @@
-import { postLaundrykitRoute, LaundryKitRouteArgs } from './laundrykit-api.client';
+import { postLaundrykitPages, LaundryKitRouteArgs } from './laundrykit-api.client';
 import { LaundryKitOperation } from './laundrykit-operation.mapper';
 
 export interface LaundryKitClientDetails {
@@ -241,12 +241,12 @@ export class LaundryKitClientCatalog {
 export async function fetchLaundrykitClientCatalog(
   args: LaundryKitRouteArgs,
 ): Promise<LaundryKitClientCatalog> {
-  const response = await postLaundrykitRoute<LaundryKitClientsResponse>(args, {
-    FUNCTION: 'LKO_STORE_CLIENTS_LIST',
-    DATA: {
-      STORE_ID: args.storeId,
-    },
-  });
+  const pages = await postLaundrykitPages<LaundryKitClientsResponse>(
+    args,
+    'LKO_STORE_CLIENTS_LIST',
+    { STORE_ID: args.storeId },
+    ['LAST_EVALUATED_KEY_CLIENT_ID'],
+  );
 
-  return LaundryKitClientCatalog.fromClients(response.clients ?? []);
+  return LaundryKitClientCatalog.fromClients(pages.flatMap((page) => page.clients ?? []));
 }

@@ -5,11 +5,10 @@ import {
   groupLaundryKitOperations,
   isLaundryKitOperationEligible,
   LaundryKitOperation,
-  LaundryKitOperationsResponse,
   mapLaundryKitGroupToIngestDto,
 } from './laundrykit/laundrykit-operation.mapper';
 import { fetchLaundrykitClientCatalog } from './laundrykit/laundrykit-client-catalog';
-import { postLaundrykitRoute } from './laundrykit/laundrykit-api.client';
+import { fetchLaundrykitOperations } from './laundrykit/laundrykit-operations.client';
 
 /**
  * Importa histórico de operações LaundryKit para a API pública FoodCRM.
@@ -209,27 +208,16 @@ async function fetchOperationsForDay(
   args: CliArgs,
   dateOnly: string,
 ): Promise<LaundryKitOperation[]> {
-  const timestampStart = dayStartTimestampMs(dateOnly);
-  const timestampLast = dayEndTimestampMs(dateOnly);
-
-  const response = await postLaundrykitRoute<LaundryKitOperationsResponse>(
+  return fetchLaundrykitOperations(
     {
       laundrykitUrl: args.laundrykitUrl,
       accessToken: args.accessToken,
       storeId: args.storeId,
       fetchRetries: args.fetchRetries,
     },
-    {
-      FUNCTION: 'LKO_OPERATIONS',
-      DATA: {
-        STORE_ID: args.storeId,
-        TIMESTAMP_START: timestampStart,
-        TIMESTAMP_LAST: timestampLast,
-      },
-    },
+    dayStartTimestampMs(dateOnly),
+    dayEndTimestampMs(dateOnly),
   );
-
-  return response.operations ?? [];
 }
 
 async function ingestOrder(
