@@ -16,6 +16,7 @@ import { clientTypesOptions } from '@/utils/constants/clientType'
 import { WEEKDAYS } from '@/utils/weekdays'
 
 import { DEFAULT_MAX_DAILY_SENDS, MIN_DAILY_SENDS } from '../../constants'
+import { campaignEndDateYupField } from '../../endDate.validation'
 import { maxDailySendsYupField } from '../../maxDailySends.validation'
 import { sendScheduleYupFields } from '../../sendSchedule.validation'
 import { inferSendScheduleMode } from '../../sendSchedule.utils'
@@ -78,31 +79,9 @@ function buildDetailsSchema(opts: {
           return value >= hojeString
         }
       ),
-    endDate: yup
-      .string()
-      .test(
-        'is-valid-range',
-        'O intervalo deve ser de no mínimo 1 dia e no máximo 30 dias após a data de início',
-        (value, { parent }) => {
-          if (opts.skipEndDateIntervalValidation) return true
-
-          const { startDate: dataInicio } = parent
-
-          if (!dataInicio || !value) return true
-
-          const inicio = new Date(dataInicio + 'T00:00:00')
-          const fim = new Date(value + 'T00:00:00')
-
-          if (fim <= inicio) {
-            return false
-          }
-
-          const diffTime = Math.abs(fim.getTime() - inicio.getTime())
-          const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
-
-          return diffDays <= 30
-        }
-      ),
+    endDate: campaignEndDateYupField({
+      skip: opts.skipEndDateIntervalValidation,
+    }),
     selectedDays: yup
       .array(yup.number().min(1).max(7))
       .min(1, 'Selecione ao menos um dia da semana para o disparo')
