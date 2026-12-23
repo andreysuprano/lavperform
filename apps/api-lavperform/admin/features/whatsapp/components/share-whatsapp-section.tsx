@@ -24,6 +24,7 @@ import { useCompanies } from "@/features/companies/companies-queries"
 
 import type { CompanyWhatsappResponse } from "../types"
 import {
+  useCompanyWhatsappInstance,
   useCreateWhatsappShare,
   useDeleteWhatsappShare,
   usePreviewWhatsappShare,
@@ -47,7 +48,13 @@ export function ShareWhatsappSection({
     limit: 8,
     name: search || undefined,
   })
-  const previewQuery = usePreviewWhatsappShare(companyId, targetId)
+  const linkingFromTarget = role === "none"
+  const previewOwnerId = linkingFromTarget ? targetId : companyId
+  const previewTargetId = linkingFromTarget ? companyId : targetId
+  const previewQuery = usePreviewWhatsappShare(previewOwnerId, previewTargetId)
+  const ownerWhatsappQuery = useCompanyWhatsappInstance(
+    linkingFromTarget ? targetId : undefined
+  )
   const createShare = useCreateWhatsappShare(companyId)
   const deleteShare = useDeleteWhatsappShare(
     data.ownerCompany?.id ?? companyId
@@ -65,6 +72,18 @@ export function ShareWhatsappSection({
   const needsReplace = Boolean(
     preview?.hasOwnInstance || preview?.currentShareOwnerName
   )
+  const selectedOwner = ownerWhatsappQuery.data
+  const selectedOwnerCanShare =
+    selectedOwner?.role === "owner" && Boolean(selectedOwner.instance)
+  const selectedOwnerBlockedReason = !targetId
+    ? null
+    : ownerWhatsappQuery.isLoading
+      ? null
+      : selectedOwner?.role === "shared"
+        ? "Esta loja já usa o WhatsApp de outra unidade. Escolha a loja dona."
+        : !selectedOwner?.instance
+          ? "Esta loja ainda não tem WhatsApp conectado. Escolha a loja dona da instância."
+          : null
 
   if (role === "shared") {
     return (
@@ -103,6 +122,106 @@ export function ShareWhatsappSection({
             }}
           />
         </CardContent>
+      </Card>
+    )
+  }
+
+  if (role === "none") {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Usar WhatsApp de outra loja</CardTitle>
+          <CardDescription>
+            Vincule esta loja à instância de outra unidade para usar o mesmo
+            número e o mesmo agente.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button onClick={() => setShareOpen(true)}>
+            <Link2Icon />
+            Escolher loja dona do WhatsApp
+          </Button>
+        </CardContent>
+
+        <Dialog
+          open={shareOpen}
+          onOpenChange={(open) => {
+            setShareOpen(open)
+            if (!open) {
+              setTargetId(undefined)
+              setSearch("")
+            }
+          }}
+        >
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Usar WhatsApp de outra loja</DialogTitle>
+            </DialogHeader>
+            <div className="flex flex-col gap-3">
+              <Input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Buscar loja dona pelo nome"
+              />
+              <ul className="flex max-h-48 flex-col gap-1 overflow-auto">
+                {companies.map((company) => (
+                  <li key={company.id}>
+                    <Button
+                      variant={targetId === company.id ? "secondary" : "ghost"}
+                      className="w-full justify-start"
+                      onClick={() => setTargetId(company.id)}
+                    >
+                      {company.name}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+              {selectedOwnerBlockedReason && (
+                <p className="text-sm text-muted-foreground">
+                  {selectedOwnerBlockedReason}
+                </p>
+              )}
+              {preview && selectedOwnerCanShare && (
+                <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+                  {preview.differentBusinessPartner && (
+                    <p>
+                      As lojas não são do mesmo parceiro. O vínculo ainda pode
+                      ser feito.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+            <DialogFooter>
+              <Button
+                disabled={
+                  !targetId ||
+                  previewQuery.isLoading ||
+                  ownerWhatsappQuery.isLoading ||
+                  !selectedOwnerCanShare ||
+                  createShare.isPending
+                }
+                onClick={() => {
+                  if (!targetId) return
+                  createShare.mutate(
+                    {
+                      ownerCompanyId: targetId,
+                      targetCompanyId: companyId,
+                    },
+                    {
+                      onSuccess: () => {
+                        setShareOpen(false)
+                        setTargetId(undefined)
+                      },
+                    }
+                  )
+                }}
+              >
+                Usar este WhatsApp
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </Card>
     )
   }

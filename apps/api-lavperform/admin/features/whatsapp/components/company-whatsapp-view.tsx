@@ -133,9 +133,9 @@ export function CompanyWhatsappView({ companyId }: { companyId: string }) {
           <CardHeader>
             <CardTitle>Sem instância</CardTitle>
             <CardDescription>
-              Esta empresa ainda não possui instância WhatsApp. Use o botão abaixo
-              para gerar um link de conexão — uma nova instância será criada
-              automaticamente na UAZAPI com token gerado.
+              Esta empresa ainda não possui instância WhatsApp. Você pode usar o
+              WhatsApp de outra loja ou gerar um link de conexão para criar uma
+              instância própria.
             </CardDescription>
           </CardHeader>
         </Card>
@@ -226,6 +226,8 @@ export function CompanyWhatsappView({ companyId }: { companyId: string }) {
         </div>
       )}
 
+      <ShareWhatsappSection companyId={companyId} data={data} />
+
       {data.connection && (
         <Card>
           <CardHeader>
@@ -267,8 +269,6 @@ export function CompanyWhatsappView({ companyId }: { companyId: string }) {
           </CardContent>
         </Card>
       )}
-
-      <ShareWhatsappSection companyId={companyId} data={data} />
 
       {data.role !== "shared" && (
         <ConnectionLinksSection
