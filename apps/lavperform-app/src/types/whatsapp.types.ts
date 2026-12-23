@@ -6,6 +6,9 @@ export interface WhatsAppInstance {
   code?: string
   /** Número conectado (somente dígitos); mantém o último conhecido se desconectar. */
   phoneNumber?: string | null
+  role?: 'owner' | 'shared' | 'none'
+  ownerCompanyName?: string | null
+  agentOwnerName?: string | null
 }
 
 export interface WhatsAppConnection {

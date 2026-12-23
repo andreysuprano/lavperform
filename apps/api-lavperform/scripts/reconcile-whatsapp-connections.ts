@@ -5,6 +5,7 @@ import { PrismaService } from '../src/prisma/prisma.service';
 import { UazapiClient } from '../src/whatsapp/uazapi/uazapi.client';
 import { WhatsappCompanyConnectionSnapshotService } from '../src/whatsapp/application/whatsapp-company-connection-snapshot.service';
 import { WhatsappConnectionReconcileTasks } from '../src/whatsapp/crons/whatsapp-connection-reconcile-tasks';
+import { WhatsappInstanceResolver } from '../src/whatsapp/application/whatsapp-instance-resolver.service';
 
 /**
  * Executa sob demanda a mesma reconciliação do cron de 30 minutos
@@ -25,10 +26,12 @@ async function main() {
   try {
     const uazapiClient = new UazapiClient(new HttpService(axios.create()));
     const snapshotService = new WhatsappCompanyConnectionSnapshotService(prisma);
+    const instanceResolver = new WhatsappInstanceResolver(prisma);
     const tasks = new WhatsappConnectionReconcileTasks(
       uazapiClient,
       prisma,
       snapshotService,
+      instanceResolver,
     );
 
     await tasks.reconcileConnections();

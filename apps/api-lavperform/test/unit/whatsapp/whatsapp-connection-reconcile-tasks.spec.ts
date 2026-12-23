@@ -20,16 +20,26 @@ describe('WhatsappConnectionReconcileTasks', () => {
   const snapshotService: any = {
     upsertFromEvent: jest.fn(),
     markAbsent: jest.fn(),
+    upsertForGroup: jest.fn(),
+    markAbsentForGroup: jest.fn(),
+  };
+
+  const instanceResolver: any = {
+    listGroupCompanyIds: jest.fn(),
   };
 
   let tasks: WhatsappConnectionReconcileTasks;
 
   beforeEach(() => {
     jest.clearAllMocks();
+    instanceResolver.listGroupCompanyIds = jest.fn().mockResolvedValue(['company1']);
+    snapshotService.upsertForGroup = jest.fn().mockResolvedValue(undefined);
+    snapshotService.markAbsentForGroup = jest.fn().mockResolvedValue(undefined);
     tasks = new WhatsappConnectionReconcileTasks(
       uazapiClient,
       prisma,
       snapshotService,
+      instanceResolver,
     );
   });
 
@@ -55,7 +65,7 @@ describe('WhatsappConnectionReconcileTasks', () => {
     ]);
     prisma.whatsappCompanyConnection.findMany.mockResolvedValue([]);
     prisma.whatsappInstance.update.mockResolvedValue({});
-    snapshotService.upsertFromEvent.mockResolvedValue({});
+    snapshotService.upsertForGroup.mockResolvedValue(undefined);
 
     await tasks.reconcileConnections();
 
@@ -63,9 +73,9 @@ describe('WhatsappConnectionReconcileTasks', () => {
       where: { id: 'inst1' },
       data: { status: 'DISCONNECTED' },
     });
-    expect(snapshotService.upsertFromEvent).toHaveBeenCalledWith(
+    expect(snapshotService.upsertForGroup).toHaveBeenCalledWith(
+      ['company1'],
       expect.objectContaining({
-        companyId: 'company1',
         instanceToken: 'tok-1',
         status: WhatsappCompanyConnectionStatus.disconnected,
         touchDisconnectedAt: true,
@@ -85,7 +95,7 @@ describe('WhatsappConnectionReconcileTasks', () => {
       },
     ]);
     prisma.whatsappCompanyConnection.findMany.mockResolvedValue([]);
-    snapshotService.markAbsent.mockResolvedValue({});
+    snapshotService.markAbsentForGroup.mockResolvedValue(undefined);
 
     await expect(tasks.reconcileConnections()).resolves.toEqual({
       synced: 0,
@@ -93,11 +103,11 @@ describe('WhatsappConnectionReconcileTasks', () => {
       errors: 0,
     });
 
-    expect(snapshotService.markAbsent).toHaveBeenCalledWith('company1');
+    expect(snapshotService.markAbsentForGroup).toHaveBeenCalledWith(['company1']);
     expect(prisma.whatsappInstance.update).toHaveBeenCalledWith({
       where: { id: 'inst1' },
       data: { status: 'DISCONNECTED' },
     });
-    expect(snapshotService.upsertFromEvent).not.toHaveBeenCalled();
+    expect(snapshotService.upsertForGroup).not.toHaveBeenCalled();
   });
 });

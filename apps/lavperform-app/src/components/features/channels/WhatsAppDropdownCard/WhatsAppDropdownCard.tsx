@@ -11,6 +11,8 @@ import type { Props } from './WhatsAppDropdownCard.types'
 
 function WhatsAppDropdownCardBase({ companyId, icon, name }: Props) {
   const { isConnected, status } = useWhatsAppWebChannel(companyId)
+  const isShared = status?.role === 'shared'
+  const ownerName = status?.ownerCompanyName ?? status?.agentOwnerName
 
   const phoneNumber = formatWhatsAppNumber(status?.phoneNumber)
 
@@ -28,7 +30,11 @@ function WhatsAppDropdownCardBase({ companyId, icon, name }: Props) {
       icon={icon}
       name={name}
       statusIndicator={<ChannelStatusIndicator isConnected={isConnected} />}
-      subtitle={phoneNumber || undefined}
+      subtitle={
+        isShared && ownerName
+          ? `Compartilhado · agente da unidade ${ownerName}`
+          : phoneNumber || undefined
+      }
     />
   )
 }

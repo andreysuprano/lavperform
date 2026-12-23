@@ -19,6 +19,11 @@ describe('ConnectionUpdateListener', () => {
 
   const snapshotService: any = {
     upsertFromEvent: jest.fn(),
+    upsertForGroup: jest.fn(),
+  };
+
+  const instanceResolver: any = {
+    listGroupCompanyIds: jest.fn(),
   };
 
   let listener: ConnectionUpdateListener;
@@ -30,11 +35,14 @@ describe('ConnectionUpdateListener', () => {
       status: {},
     });
     snapshotService.upsertFromEvent = jest.fn().mockResolvedValue({});
+    snapshotService.upsertForGroup = jest.fn().mockResolvedValue(undefined);
+    instanceResolver.listGroupCompanyIds = jest.fn().mockResolvedValue(['company1']);
     listener = new ConnectionUpdateListener(
       prisma,
       aiAgentService,
       uazapiClient,
       snapshotService,
+      instanceResolver,
     );
   });
 
@@ -62,9 +70,9 @@ describe('ConnectionUpdateListener', () => {
       where: { id: 'inst1' },
       data: { status: WhatsappInstanceStatus.CONNECTED },
     });
-    expect(snapshotService.upsertFromEvent).toHaveBeenCalledWith(
+    expect(snapshotService.upsertForGroup).toHaveBeenCalledWith(
+      ['company1'],
       expect.objectContaining({
-        companyId: 'company1',
         instanceToken: 'tok-1',
         status: 'connected',
       }),
@@ -91,7 +99,8 @@ describe('ConnectionUpdateListener', () => {
     expect(prisma.whatsappInstance.findFirst).toHaveBeenCalledWith({
       where: { name: 'inst' },
     });
-    expect(snapshotService.upsertFromEvent).toHaveBeenCalledWith(
+    expect(snapshotService.upsertForGroup).toHaveBeenCalledWith(
+      ['company1'],
       expect.objectContaining({
         status: 'disconnected',
         touchDisconnectedAt: true,
@@ -123,7 +132,7 @@ describe('ConnectionUpdateListener', () => {
       where: { token: 'unknown-token' },
     });
     expect(prisma.whatsappInstance.update).not.toHaveBeenCalled();
-    expect(snapshotService.upsertFromEvent).not.toHaveBeenCalled();
+    expect(snapshotService.upsertForGroup).not.toHaveBeenCalled();
   });
 
   it('does not ensure webhook when disconnected', async () => {
@@ -257,7 +266,7 @@ describe('ConnectionUpdateListener', () => {
     });
 
     expect(prisma.whatsappInstance.update).not.toHaveBeenCalled();
-    expect(snapshotService.upsertFromEvent).not.toHaveBeenCalled();
+    expect(snapshotService.upsertForGroup).not.toHaveBeenCalled();
     expect(aiAgentService.ensureActiveAgentWebhook).not.toHaveBeenCalled();
   });
 });

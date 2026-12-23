@@ -5,6 +5,7 @@ import { useLocation } from 'react-router-dom'
 
 import { Empty, LoadingState } from '@/components'
 import { useAuth } from '@/context/AuthContext'
+import { useWhatsAppManager } from '@/hooks/useWhatsAppManager'
 import { useAIAgents, useDeleteAIAgent } from '@/whitelabel/hooks'
 import { AIAgentWizardModal } from '@/whitelabel/pages/AIAgentWizardPage'
 import type { AIAgent } from '@/whitelabel/types'
@@ -14,6 +15,7 @@ import type { Props } from './AIAgentList.types'
 
 function AIAgentListBase({ onAgentSelect: _onAgentSelect }: Props) {
   const { selectedCompany } = useAuth()
+  const { isShared, sharedOwnerName } = useWhatsAppManager(selectedCompany?.id)
   const location = useLocation()
   const [wizardOpen, setWizardOpen] = useState(
     Boolean((location.state as { openWizard?: boolean } | null)?.openWizard)
@@ -57,6 +59,12 @@ function AIAgentListBase({ onAgentSelect: _onAgentSelect }: Props) {
   if (agents.length === 0) {
     return (
       <>
+        {isShared && (
+          <Empty
+            title={`Agente em uso: unidade ${sharedOwnerName}`}
+            description="O WhatsApp desta loja é compartilhado. O atendimento no número é feito pelo agente da loja dona."
+          />
+        )}
         <Empty
           title="Nenhum agente de IA criado"
           description={
@@ -78,6 +86,12 @@ function AIAgentListBase({ onAgentSelect: _onAgentSelect }: Props) {
 
   return (
     <Stack gap={4}>
+      {isShared && (
+        <Empty
+          title={`Agente em uso: unidade ${sharedOwnerName}`}
+          description="O WhatsApp desta loja é compartilhado. O atendimento no número é feito pelo agente da loja dona. O agente local não responde esse WhatsApp enquanto o vínculo existir."
+        />
+      )}
       <Button onClick={openWizard} alignSelf="flex-start">
         <RiAddLine />
         Criar agente de IA

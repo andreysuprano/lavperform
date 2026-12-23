@@ -7,6 +7,9 @@ import { ApiClientError } from "@/services/api-client"
 
 import {
   createWhatsappInstance,
+  createWhatsappShare,
+  deleteWhatsappShare,
+  previewWhatsappShare,
   createConnectionLink,
   getCompanyWhatsappInstance,
   getGlobalWebhook,
@@ -217,6 +220,55 @@ export function useCreateConnectionLink(companyId: string) {
     onError: (error) => {
       toast.error(
         getErrorMessage(error, "Não foi possível gerar o link de conexão")
+      )
+    },
+  })
+}
+
+export function usePreviewWhatsappShare(
+  companyId: string,
+  targetCompanyId: string | undefined
+) {
+  return useQuery({
+    queryKey: [
+      ...whatsappKeys.companyInstance(companyId),
+      "share-preview",
+      targetCompanyId,
+    ],
+    queryFn: () => previewWhatsappShare(companyId, targetCompanyId as string),
+    enabled: Boolean(companyId && targetCompanyId),
+  })
+}
+
+export function useCreateWhatsappShare(companyId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: { targetCompanyId: string; confirmReplace?: boolean }) =>
+      createWhatsappShare(companyId, input),
+    onSuccess: () => {
+      invalidateInstances(queryClient)
+      toast.success("WhatsApp compartilhado com a loja")
+    },
+    onError: (error) => {
+      toast.error(
+        getErrorMessage(error, "Não foi possível compartilhar o WhatsApp")
+      )
+    },
+  })
+}
+
+export function useDeleteWhatsappShare(companyId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (shareCompanyId: string) =>
+      deleteWhatsappShare(companyId, shareCompanyId),
+    onSuccess: () => {
+      invalidateInstances(queryClient)
+      toast.success("Loja desvinculada do WhatsApp compartilhado")
+    },
+    onError: (error) => {
+      toast.error(
+        getErrorMessage(error, "Não foi possível desvincular a loja")
       )
     },
   })

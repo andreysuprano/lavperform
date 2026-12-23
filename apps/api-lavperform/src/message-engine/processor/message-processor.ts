@@ -5,6 +5,7 @@ import { Logger, Optional } from '@nestjs/common';
 import { Message, Customer, Campaign, MessageStatus, AutomaticCampaign, CampaignChannel, MetaTemplateStatus, Prisma } from '@prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { WhatsappService } from 'src/whatsapp/application/whatsapp.service';
+import { WhatsappInstanceResolver } from 'src/whatsapp/application/whatsapp-instance-resolver.service';
 import { MetaMessagingService } from 'src/integrations/meta/application/meta-messaging.service';
 import { MetaTemplateMessageComponent } from 'src/integrations/meta/api/meta-messaging.client';
 import {
@@ -41,6 +42,7 @@ export class MessageProcessor {
     constructor(
         private readonly prisma: PrismaService,
         private readonly whatsappService: WhatsappService,
+        private readonly instanceResolver: WhatsappInstanceResolver,
         private readonly eventEmitter: EventEmitter2,
         private readonly renitencyEvaluator: RenitencyEvaluatorService,
         private readonly slotRefill: AutomaticCampaignSlotRefillService,
@@ -162,9 +164,8 @@ export class MessageProcessor {
                 return;
             }
 
-            const instance = await this.prisma.whatsappInstance.findFirst({
-                where: { companyId: customer.companyId }
-            });
+            const resolved = await this.instanceResolver.resolveForCompany(customer.companyId);
+            const instance = resolved.instance;
 
             if (!instance) {
                 throw new Error('Instância não encontrada');

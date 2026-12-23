@@ -12,6 +12,7 @@ import { resolveConnectedPhoneNumber } from './whatsapp-phone.util';
 import { AiAgentService } from '../../ai-agent/application/ai-agent.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { WhatsappCompanyConnectionSnapshotService } from './whatsapp-company-connection-snapshot.service';
+import { WhatsappInstanceResolver } from './whatsapp-instance-resolver.service';
 
 @Injectable()
 export class WhatsappService {
@@ -28,6 +29,7 @@ export class WhatsappService {
     private readonly checkInstancePool: UazapiCheckInstancePool,
     private readonly prisma: PrismaService,
     private readonly snapshotService: WhatsappCompanyConnectionSnapshotService,
+    private readonly instanceResolver: WhatsappInstanceResolver,
   ) { }
 
   private generateInstanceName(companyName: string): string {
@@ -69,6 +71,8 @@ export class WhatsappService {
     if (!company) {
       throw new NotFoundException('Empresa não encontrada');
     }
+
+    await this.instanceResolver.assertOwnerCanManage(companyId);
 
     // Só existe um registro por empresa: se houver, mesmo desconectado, ele é reaproveitado
     const existingInstance = await this.whatsappInstanceRepository.findByCompanyId(companyId);
@@ -164,7 +168,10 @@ export class WhatsappService {
 
   async getInstanceConnection(companyId: string): Promise<InstanceConnectionResponseDto> {
     // Busca a instância no banco de dados
-    const instance = await this.whatsappInstanceRepository.findByCompanyId(companyId);
+    await this.instanceResolver.assertOwnerCanManage(companyId);
+
+    const resolved = await this.instanceResolver.resolveForCompany(companyId);
+    const instance = resolved.instance;
 
     if (!instance) {
       return {
@@ -196,13 +203,20 @@ export class WhatsappService {
   }
 
   async getInstanceStatus(companyId: string): Promise<InstanceStatusResponseDto> {
-    // Busca a instância no banco de dados
-    const instance = await this.whatsappInstanceRepository.findByCompanyId(companyId);
+    const resolved = await this.instanceResolver.resolveForCompany(companyId);
+    const instance = resolved.instance;
+    const shareMeta = {
+      role: resolved.role,
+      ownerCompanyName: resolved.ownerCompany?.name ?? null,
+      agentOwnerName:
+        resolved.role === 'shared' ? resolved.ownerCompany?.name ?? null : null,
+    };
 
     if (!instance) {
       return {
         status: WhatsappInstanceStatus.DISCONNECTED,
         phoneNumber: null,
+        ...shareMeta,
       }
     }
 
@@ -223,8 +237,8 @@ export class WhatsappService {
     if (mappedStatus !== instance.status) {
       await this.whatsappInstanceRepository.updateStatus(instance.id, mappedStatus);
 
-      await this.snapshotService.upsertFromEvent({
-        companyId: instance.companyId,
+      const groupCompanyIds = await this.instanceResolver.listGroupCompanyIds(instance.id);
+      await this.snapshotService.upsertForGroup(groupCompanyIds, {
         instanceToken: instance.token,
         instanceName: instance.name,
         status: WhatsappCompanyConnectionSnapshotService.mapDbInstanceStatus(mappedStatus),
@@ -262,16 +276,21 @@ export class WhatsappService {
       status: mappedStatus,
       message: `Instância ${connectionState.instance.name} está ${mappedStatus.toLowerCase()}`,
       phoneNumber: connectedPhone ?? lastKnownPhone,
+      ...shareMeta,
     };
   }
 
   async deleteInstance(companyId: string): Promise<void> {
+    await this.instanceResolver.assertOwnerCanManage(companyId);
+
     // Busca a instância no banco de dados
     const instance = await this.whatsappInstanceRepository.findByCompanyId(companyId);
 
     if (!instance) {
       throw new NotFoundException('Instância não encontrada para esta empresa');
     }
+
+    const groupCompanyIds = await this.instanceResolver.listGroupCompanyIds(instance.id);
 
     try {
       // Deleta a instância na Evolution API
@@ -284,7 +303,7 @@ export class WhatsappService {
 
       // Deleta a instância no banco de dados
       await this.whatsappInstanceRepository.delete(instance.id);
-      await this.snapshotService.markAbsent(companyId);
+      await this.snapshotService.markAbsentForGroup(groupCompanyIds);
     } catch (error: any) {
       throw new Error(`Erro ao deletar instância: ${error.message}`);
     }
@@ -308,7 +327,8 @@ export class WhatsappService {
 
   async getContactsFromCompany(companyId: string): Promise<any> {
     try {
-      const instance = await this.whatsappInstanceRepository.findByCompanyId(companyId);
+      const resolved = await this.instanceResolver.resolveForCompany(companyId);
+      const instance = resolved.instance;
 
       if (!instance) {
         throw new NotFoundException('Instância não encontrada para esta empresa');
@@ -336,7 +356,8 @@ export class WhatsappService {
 
   async getAllConversationContactsFromCompany(companyId: string): Promise<any> {
     try {
-      const instance = await this.whatsappInstanceRepository.findByCompanyId(companyId);
+      const resolved = await this.instanceResolver.resolveForCompany(companyId);
+      const instance = resolved.instance;
 
       if (!instance) {
         throw new NotFoundException('Instância não encontrada para esta empresa');

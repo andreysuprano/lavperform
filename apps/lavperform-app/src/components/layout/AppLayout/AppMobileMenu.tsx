@@ -58,7 +58,11 @@ function getActiveHref(items: MenuItemLike[], pathname: string) {
 }
 
 const WhatsAppButtonMobile = memo(({ companyId }: { companyId: string }) => {
-  const { isConnected } = useWhatsAppManager(companyId)
+  const { isConnected, isShared } = useWhatsAppManager(companyId)
+
+  if (isShared) {
+    return null
+  }
 
   if (isConnected) {
     return <DisconnectWhatsAppButton />

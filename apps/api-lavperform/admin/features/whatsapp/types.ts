@@ -90,6 +90,8 @@ export type WhatsappDbInstance = {
   uazapi: UazapiInstanceDetails | null
 }
 
+export type WhatsappShareRole = "owner" | "shared" | "none"
+
 export type CompanyWhatsappResponse = {
   company: {
     id: string
@@ -98,6 +100,9 @@ export type CompanyWhatsappResponse = {
     state: string
   }
   instance: WhatsappDbInstance | null
+  role?: WhatsappShareRole
+  ownerCompany?: { id: string; name: string } | null
+  sharedCompanies?: Array<{ id: string; name: string; email: string }>
   connection: {
     id: string
     companyId: string
@@ -180,6 +185,19 @@ export type WhatsappConnectionLink = {
 export type CreateConnectionLinkInput = {
   companyId: string
   instanceToken?: string
+}
+
+export type WhatsappSharePreview = {
+  targetCompany: {
+    id: string
+    name: string
+    email: string
+    businessPartnerId: string | null
+  }
+  hasOwnInstance: boolean
+  currentShareOwnerName: string | null
+  targetOwnsGroup: boolean
+  differentBusinessPartner: boolean
 }
 
 export type PublicConnectSession = {

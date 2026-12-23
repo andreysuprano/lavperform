@@ -13,6 +13,7 @@ import { WhatsappService } from '../../whatsapp/application/whatsapp.service';
 import { WhatsappCompanyConnectionSnapshotService } from '../../whatsapp/application/whatsapp-company-connection-snapshot.service';
 import { IWhatsappInstanceRepository } from '../../whatsapp/domain/whatsapp-instance.repository.interface';
 import { UazapiClient } from '../../whatsapp/uazapi/uazapi.client';
+import { WhatsappInstanceResolver } from '../../whatsapp/application/whatsapp-instance-resolver.service';
 import { CreateConnectionLinkDto } from './dto/create-connection-link.dto';
 
 const DEFAULT_LINK_TTL_DAYS = 7;
@@ -27,6 +28,7 @@ export class AdminWhatsappConnectionLinkService {
     @Inject('IWhatsappInstanceRepository')
     private readonly instanceRepository: IWhatsappInstanceRepository,
     private readonly snapshotService: WhatsappCompanyConnectionSnapshotService,
+    private readonly instanceResolver: WhatsappInstanceResolver,
   ) {}
 
   async createConnectionLink(dto: CreateConnectionLinkDto) {
@@ -38,6 +40,8 @@ export class AdminWhatsappConnectionLinkService {
     if (!company) {
       throw new NotFoundException('Empresa não encontrada');
     }
+
+    await this.instanceResolver.assertOwnerCanManage(company.id);
 
     const instance = await this.ensureCompanyInstance(company.id, company.name, dto.instanceToken);
 

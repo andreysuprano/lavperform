@@ -32,8 +32,8 @@ export function useWhatsAppConnection(companyId: string | undefined) {
         const response = await whatsappService.getInstanceConnection(companyId)
         return response.data
       } catch (error: any) {
-        // Se retornar 404, significa que não tem conexão ainda
-        if (error?.response?.status === 404) {
+        // 404: ainda não tem conexão. 409: loja vinculada não gerencia QR.
+        if (error?.response?.status === 404 || error?.response?.status === 409) {
           return null
         }
         throw error

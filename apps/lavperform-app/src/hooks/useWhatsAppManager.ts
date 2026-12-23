@@ -30,6 +30,8 @@ export const useWhatsAppManager = (companyId: string | undefined) => {
   // Estados derivados
   const isConnected = status?.status === 'CONNECTED'
   const isPending = status?.status === 'PENDING'
+  const isShared = status?.role === 'shared'
+  const sharedOwnerName = status?.ownerCompanyName ?? status?.agentOwnerName ?? null
   const isLoading =
     isLoadingStatus ||
     isLoadingConnection ||
@@ -105,6 +107,8 @@ export const useWhatsAppManager = (companyId: string | undefined) => {
     connection,
     isConnected,
     isPending,
+    isShared,
+    sharedOwnerName,
     isLoading,
 
     // Ações

@@ -13,6 +13,9 @@ describe('MessageProcessor', () => {
   const whatsappService: any = {
     sendMessageWithImage: jest.fn(),
   };
+  const instanceResolver: any = {
+    resolveForCompany: jest.fn(),
+  };
   const eventEmitter: any = {
     emit: jest.fn(),
   };
@@ -47,9 +50,14 @@ describe('MessageProcessor', () => {
       active: true,
       sendMode: 'CONTINUOUS',
     });
+    instanceResolver.resolveForCompany = jest.fn().mockImplementation(async () => {
+      const instance = await prisma.whatsappInstance.findFirst();
+      return { role: instance ? 'owner' : 'none', instance };
+    });
     processor = new MessageProcessor(
       prisma,
       whatsappService,
+      instanceResolver,
       eventEmitter,
       renitencyEvaluator,
       slotRefill,

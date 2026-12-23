@@ -55,6 +55,14 @@ describe('WhatsappService', () => {
   const snapshotService: any = {
     upsertFromEvent: jest.fn(),
     markAbsent: jest.fn(),
+    upsertForGroup: jest.fn(),
+    markAbsentForGroup: jest.fn(),
+  };
+
+  const instanceResolver: any = {
+    resolveForCompany: jest.fn(),
+    listGroupCompanyIds: jest.fn(),
+    assertOwnerCanManage: jest.fn(),
   };
 
   let service: WhatsappService;
@@ -65,6 +73,19 @@ describe('WhatsappService', () => {
     delete process.env.UAZAPI_TOKEN;
     snapshotService.upsertFromEvent = jest.fn().mockResolvedValue({});
     snapshotService.markAbsent = jest.fn().mockResolvedValue({});
+    snapshotService.upsertForGroup = jest.fn().mockResolvedValue(undefined);
+    snapshotService.markAbsentForGroup = jest.fn().mockResolvedValue(undefined);
+    instanceResolver.assertOwnerCanManage = jest.fn().mockResolvedValue(undefined);
+    instanceResolver.listGroupCompanyIds = jest.fn().mockResolvedValue(['comp1']);
+    instanceResolver.resolveForCompany = jest.fn().mockImplementation(async (companyId: string) => {
+      const instance = await whatsappInstanceRepository.findByCompanyId(companyId);
+      return {
+        role: instance ? 'owner' : 'none',
+        instance,
+        ownerCompany: instance ? { id: companyId, name: 'Comp X' } : null,
+        sharedCompanies: [],
+      };
+    });
     service = new WhatsappService(
       uazapiClient,
       whatsappInstanceRepository,
@@ -73,6 +94,7 @@ describe('WhatsappService', () => {
       checkInstancePool,
       prisma,
       snapshotService,
+      instanceResolver,
     );
   });
 
@@ -305,6 +327,9 @@ describe('WhatsappService', () => {
         status: WhatsappInstanceStatus.CONNECTED,
         message: 'Instância comp-x está connected',
         phoneNumber: null,
+        role: 'owner',
+        ownerCompanyName: 'Comp X',
+        agentOwnerName: null,
       });
     });
 
@@ -346,6 +371,9 @@ describe('WhatsappService', () => {
       expect(result).toEqual({
         status: WhatsappInstanceStatus.DISCONNECTED,
         phoneNumber: null,
+        role: 'none',
+        ownerCompanyName: null,
+        agentOwnerName: null,
       });
     });
 
@@ -516,7 +544,7 @@ describe('WhatsappService', () => {
       await service.deleteInstance('comp1');
 
       expect(whatsappInstanceRepository.delete).toHaveBeenCalledWith('inst1');
-      expect(snapshotService.markAbsent).toHaveBeenCalledWith('comp1');
+      expect(snapshotService.markAbsentForGroup).toHaveBeenCalledWith(['comp1']);
     });
 
     it('propagates errors when deletion fails', async () => {

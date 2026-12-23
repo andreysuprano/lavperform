@@ -91,6 +91,17 @@ export class AiAgentService {
     });
 
     if (!whatsappInstance) {
+      const share = await this.prisma.whatsappInstanceShare.findUnique({
+        where: { companyId: internalCompanyId },
+      });
+
+      if (share) {
+        this.logger.log(
+          `Empresa ${internalCompanyId} compartilha WhatsApp; webhook do agente permanece na loja dona`,
+        );
+        return;
+      }
+
       throw new NotFoundException(
         'Instância WhatsApp não encontrada para esta empresa. Conecte o WhatsApp antes de criar ou ativar o agente.',
       );

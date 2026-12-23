@@ -153,4 +153,19 @@ export class WhatsappCompanyConnectionSnapshotService {
       reconciled: true,
     });
   }
+
+  async upsertForGroup(
+    companyIds: string[],
+    input: Omit<UpsertConnectionSnapshotInput, 'companyId'>,
+  ) {
+    for (const companyId of companyIds) {
+      await this.upsertFromEvent({ ...input, companyId });
+    }
+  }
+
+  async markAbsentForGroup(companyIds: string[]) {
+    for (const companyId of companyIds) {
+      await this.markAbsent(companyId);
+    }
+  }
 }

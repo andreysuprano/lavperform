@@ -24,8 +24,12 @@ const STORAGE_KEY = 'whatsapp-disconnected-modal-ignore-until'
 export const WhatsAppDisconnectedAlert = () => {
   const { selectedCompany } = useAuth()
   const companyId = selectedCompany?.id
-  const { isConnected: isLegacyConnected, isLoading: isLoadingLegacy } =
-    useWhatsAppManager(companyId)
+  const {
+    isConnected: isLegacyConnected,
+    isLoading: isLoadingLegacy,
+    isShared,
+    sharedOwnerName,
+  } = useWhatsAppManager(companyId)
   const { isConnected: isWebConnected, isLoading: isLoadingWeb } =
     useWhatsAppWebChannel(companyId)
   const { data: metaAvailability, isLoading: isLoadingMeta } =
@@ -157,9 +161,13 @@ export const WhatsAppDisconnectedAlert = () => {
                   fontSize="md"
                   fontWeight="normal"
                 >
-                  O seu WhatsApp está desconectado.
+                  {isShared
+                    ? `O WhatsApp compartilhado da unidade ${sharedOwnerName} está desconectado.`
+                    : 'O seu WhatsApp está desconectado.'}
                   <br />
-                  Para que as campanhas funcionem corretamente, reconecte!
+                  {isShared
+                    ? 'A reconexão precisa ser feita na loja dona.'
+                    : 'Para que as campanhas funcionem corretamente, reconecte!'}
                 </Text>
               </Flex>
               <Stack
@@ -175,18 +183,20 @@ export const WhatsAppDisconnectedAlert = () => {
                 >
                   Ignorar por 24h
                 </Button>
-                <ConnectWhatsAppButton
-                  onConnected={handleConnected}
-                  trigger={
-                    <Box
-                      _hover={{ bg: 'primary' }}
-                      bg="primary"
-                      color="black"
-                    >
-                      Conectar WhatsApp
-                    </Box>
-                  }
-                />
+                {!isShared && (
+                  <ConnectWhatsAppButton
+                    onConnected={handleConnected}
+                    trigger={
+                      <Box
+                        _hover={{ bg: 'primary' }}
+                        bg="primary"
+                        color="black"
+                      >
+                        Conectar WhatsApp
+                      </Box>
+                    }
+                  />
+                )}
               </Stack>
             </Dialog.Body>
           </Dialog.Content>
