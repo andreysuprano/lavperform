@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { PartnerFeedService } from 'src/integrations/partner-feed/partner-feed.service';
 import { SessionRefreshError } from 'src/integrations/session-refresh/session-refresh.error';
 
@@ -87,6 +88,31 @@ describe('PartnerFeedService', () => {
     await service.feedDue(NOW);
 
     expect(ingestion.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('registra o resumo do dia com os pedidos descartados por falta de contato', async () => {
+    const { prisma, sessions, sales, ingestion, service } = harness();
+    const log = jest.spyOn(Logger.prototype, 'log').mockImplementation();
+    prisma.digitalMenuIntegration.findFirst.mockResolvedValue({
+      ...integration,
+      partner: { id: 'partner-2', partnerSlug: 'LAUNDRYKIT', name: 'Laundry Kit' },
+    });
+    sessions.currentAccessToken.mockResolvedValue('token-atual');
+    sales.salesOfDay.mockResolvedValue([
+      order,
+      { externalOrderId: 'sem-contato', customer: { name: 'Bia' } },
+      { externalOrderId: 'repetido', customer: { name: 'Caio', cpf: '12345678901' } },
+    ]);
+    ingestion.enqueue
+      .mockResolvedValueOnce({ status: 'queued' })
+      .mockResolvedValueOnce({ status: 'already_received' });
+
+    await service.importDay('company-1', '2026-11-23');
+
+    expect(log).toHaveBeenCalledWith(
+      'LAUNDRYKIT empresa company-1 em 2026-11-23: 3 venda(s) do parceiro, 1 sem telefone nem CPF, 1 enfileirada(s), 1 já recebida(s), 0 falha(s)',
+    );
+    log.mockRestore();
   });
 
   it('pede um token novo quando o parceiro recusa a sessão', async () => {

@@ -67,6 +67,7 @@ export class OrderIngestionService {
     const jobId = this.buildJobId(ctx.companyId, payload.externalOrderId);
 
     try {
+      await this.discardFailedJob(jobId);
       const job = await this.ingestionQueue.add(
         PUBLIC_API_ORDER_INGESTION_JOB,
         { ctx, payload, partner },
@@ -98,6 +99,20 @@ export class OrderIngestionService {
       );
       throw new ServiceUnavailableException('Fila de ingestão indisponível no momento');
     }
+  }
+
+  /**
+   * O jobId é fixo por pedido e o job que falhou fica guardado (removeOnFail: false).
+   * O Bull 4 ignora um add com jobId já existente, então sem isso o pedido
+   * que falhou nunca mais seria tentado, mesmo reenviado.
+   */
+  private async discardFailedJob(jobId: string): Promise<void> {
+    const stored = await this.ingestionQueue.getJob(jobId);
+    if (!stored || !(await stored.isFailed())) return;
+    this.logger.warn(
+      `Pedido ${jobId} tinha falhado na ingestão; enfileirando de novo`,
+    );
+    await stored.remove();
   }
 
   private async resolvePartner(partnerId: string): Promise<PublicApiOrderIngestionPartner> {
