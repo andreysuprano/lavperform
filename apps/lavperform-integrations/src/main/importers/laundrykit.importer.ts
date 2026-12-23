@@ -5,7 +5,7 @@ import {
   formatAxiosError,
   ingestOrder,
 } from '../clients/public-api.client'
-import { postLaundrykitRoute } from '../clients/laundrykit.client'
+import { fetchLaundrykitOperations } from '../clients/laundrykit-operations.client'
 import {
   fetchLaundrykitClientCatalog,
   LaundryKitClientCatalog,
@@ -14,7 +14,6 @@ import {
   groupLaundryKitOperations,
   isLaundryKitOperationEligible,
   LaundryKitOperation,
-  LaundryKitOperationsResponse,
   mapLaundryKitGroupToIngestDto,
 } from '../mappers/laundrykit-to-ingest'
 import {
@@ -30,7 +29,7 @@ async function fetchOperationsForDay(
   dateOnly: string,
   ctx: ImporterContext,
 ): Promise<LaundryKitOperation[]> {
-  const response = await postLaundrykitRoute<LaundryKitOperationsResponse>(
+  return fetchLaundrykitOperations(
     {
       laundrykitUrl: config.laundrykitUrl,
       accessToken: config.laundrykitAccessToken,
@@ -38,17 +37,9 @@ async function fetchOperationsForDay(
       fetchRetries: config.fetchRetries,
       onRetry: (message) => ctx.log('warn', message),
     },
-    {
-      FUNCTION: 'LKO_OPERATIONS',
-      DATA: {
-        STORE_ID: config.laundrykitStoreId,
-        TIMESTAMP_START: dayStartTimestampMs(dateOnly),
-        TIMESTAMP_LAST: dayEndTimestampMs(dateOnly),
-      },
-    },
+    dayStartTimestampMs(dateOnly),
+    dayEndTimestampMs(dateOnly),
   )
-
-  return response.operations ?? []
 }
 
 export async function runLaundrykitImport(
