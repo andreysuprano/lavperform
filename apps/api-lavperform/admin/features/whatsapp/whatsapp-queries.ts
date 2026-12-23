@@ -226,25 +226,33 @@ export function useCreateConnectionLink(companyId: string) {
 }
 
 export function usePreviewWhatsappShare(
-  companyId: string,
+  companyId: string | undefined,
   targetCompanyId: string | undefined
 ) {
   return useQuery({
     queryKey: [
-      ...whatsappKeys.companyInstance(companyId),
+      ...whatsappKeys.companyInstance(companyId ?? "__none__"),
       "share-preview",
       targetCompanyId,
     ],
-    queryFn: () => previewWhatsappShare(companyId, targetCompanyId as string),
+    queryFn: () =>
+      previewWhatsappShare(companyId as string, targetCompanyId as string),
     enabled: Boolean(companyId && targetCompanyId),
   })
 }
 
-export function useCreateWhatsappShare(companyId: string) {
+export function useCreateWhatsappShare(companyId?: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: { targetCompanyId: string; confirmReplace?: boolean }) =>
-      createWhatsappShare(companyId, input),
+    mutationFn: (input: {
+      ownerCompanyId?: string
+      targetCompanyId: string
+      confirmReplace?: boolean
+    }) =>
+      createWhatsappShare(input.ownerCompanyId ?? companyId ?? "", {
+        targetCompanyId: input.targetCompanyId,
+        confirmReplace: input.confirmReplace,
+      }),
     onSuccess: () => {
       invalidateInstances(queryClient)
       toast.success("WhatsApp compartilhado com a loja")
