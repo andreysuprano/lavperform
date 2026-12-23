@@ -15,6 +15,9 @@ import { UazapiCheckInstancePool } from './uazapi/uazapi-check-instance-pool.ser
 import { WhatsappAgentWebhookSyncTasks } from './crons/whatsapp-agent-webhook-sync.tasks';
 import { WhatsappConnectionReconcileTasks } from './crons/whatsapp-connection-reconcile-tasks';
 import { WhatsappCompanyConnectionSnapshotService } from './application/whatsapp-company-connection-snapshot.service';
+import { WhatsappInstanceResolver } from './application/whatsapp-instance-resolver.service';
+import { WhatsappInstanceShareService } from './application/whatsapp-instance-share.service';
+import { SharedCustomerResolver } from './application/shared-customer-resolver.service';
 import { workerProviders } from '../common/queue/worker-runtime.config';
 
 @Module({
@@ -34,6 +37,9 @@ import { workerProviders } from '../common/queue/worker-runtime.config';
     UazapiClient,
     UazapiCheckInstancePool,
     WhatsappCompanyConnectionSnapshotService,
+    WhatsappInstanceResolver,
+    WhatsappInstanceShareService,
+    SharedCustomerResolver,
     ...workerProviders(
       ConnectionUpdateListener,
       MessageReceivedListener,
@@ -51,6 +57,9 @@ import { workerProviders } from '../common/queue/worker-runtime.config';
     UazapiClient,
     'IWhatsappInstanceRepository',
     WhatsappCompanyConnectionSnapshotService,
+    WhatsappInstanceResolver,
+    WhatsappInstanceShareService,
+    SharedCustomerResolver,
   ],
 })
 export class WhatsappModule {}

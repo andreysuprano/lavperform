@@ -20,6 +20,7 @@ import type { CompanyStatus } from "@/features/companies/types"
 
 import { DbInstanceStatusBadge } from "./db-instance-status-badge"
 import { ConnectionLinksSection } from "./connection-links-section"
+import { ShareWhatsappSection } from "./share-whatsapp-section"
 import { EditAdminFieldsDialog } from "./edit-admin-fields-dialog"
 import { UazapiStatusBadge } from "./uazapi-status-badge"
 import type { WhatsappInstanceListItem } from "../types"
@@ -267,11 +268,15 @@ export function CompanyWhatsappView({ companyId }: { companyId: string }) {
         </Card>
       )}
 
-      <ConnectionLinksSection
-        companyId={companyId}
-        companyName={data.company.name}
-        hasExistingInstance={Boolean(data.instance)}
-      />
+      <ShareWhatsappSection companyId={companyId} data={data} />
+
+      {data.role !== "shared" && (
+        <ConnectionLinksSection
+          companyId={companyId}
+          companyName={data.company.name}
+          hasExistingInstance={Boolean(data.instance)}
+        />
+      )}
 
       <Card>
         <CardHeader>

@@ -6,6 +6,7 @@ import { AiAgentService } from '../../ai-agent/application/ai-agent.service';
 import { UazapiClient } from '../uazapi/uazapi.client';
 import { resolveConnectedPhoneNumber } from '../application/whatsapp-phone.util';
 import { WhatsappCompanyConnectionSnapshotService } from '../application/whatsapp-company-connection-snapshot.service';
+import { WhatsappInstanceResolver } from '../application/whatsapp-instance-resolver.service';
 
 interface ConnectionUpdateEvent {
   instance: string;
@@ -24,6 +25,7 @@ export class ConnectionUpdateListener {
     private readonly aiAgentService: AiAgentService,
     private readonly uazapiClient: UazapiClient,
     private readonly snapshotService: WhatsappCompanyConnectionSnapshotService,
+    private readonly instanceResolver: WhatsappInstanceResolver,
   ) {}
 
   @OnEvent('whatsapp.connection.updated')
@@ -50,8 +52,8 @@ export class ConnectionUpdateListener {
     const eventAt = data.date ? new Date(data.date) : new Date();
     const safeEventAt = Number.isNaN(eventAt.getTime()) ? new Date() : eventAt;
 
-    await this.snapshotService.upsertFromEvent({
-      companyId: instance.companyId,
+    const groupCompanyIds = await this.instanceResolver.listGroupCompanyIds(instance.id);
+    await this.snapshotService.upsertForGroup(groupCompanyIds, {
       instanceToken: instance.token,
       instanceName: instance.name,
       status:

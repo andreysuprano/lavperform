@@ -62,9 +62,34 @@ export const WhatsAppConnectionStatus = () => {
 }
 
 const WhatsAppButton = memo(({ companyId }: { companyId: string }) => {
-  const { isConnected, status } = useWhatsAppManager(companyId)
+  const { isConnected, isShared, sharedOwnerName, status } =
+    useWhatsAppManager(companyId)
 
   const phoneNumber = formatWhatsAppNumber(status?.phoneNumber)
+
+  if (isShared) {
+    return (
+      <>
+        <Text
+          fontSize={'sm'}
+          pb={phoneNumber ? 1 : 4}
+        >
+          O WhatsApp e o agente em uso são da unidade {sharedOwnerName}. Esta
+          loja só visualiza o status.
+        </Text>
+        {phoneNumber && (
+          <Text
+            color="fg.muted"
+            fontSize="sm"
+            pb={4}
+          >
+            {isConnected ? 'Número conectado' : 'Último número conectado'}:{' '}
+            {phoneNumber}
+          </Text>
+        )}
+      </>
+    )
+  }
 
   if (isConnected) {
     return (

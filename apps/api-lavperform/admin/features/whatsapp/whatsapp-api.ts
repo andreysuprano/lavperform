@@ -11,6 +11,7 @@ import type {
   WhatsappConnectionLink,
   WhatsappConnectionSnapshot,
   WhatsappInstanceListItem,
+  WhatsappSharePreview,
 } from "./types"
 import type {
   CreateInstanceInput,
@@ -43,6 +44,39 @@ export function getCompanyWhatsappInstance(
 ): Promise<CompanyWhatsappResponse> {
   return apiClient<CompanyWhatsappResponse>(
     `/admin/whatsapp/instances/company/${companyId}`
+  )
+}
+
+export function previewWhatsappShare(
+  companyId: string,
+  targetCompanyId: string
+): Promise<WhatsappSharePreview> {
+  const qs = new URLSearchParams({ targetCompanyId }).toString()
+  return apiClient<WhatsappSharePreview>(
+    `/admin/whatsapp/instances/company/${companyId}/shares/preview?${qs}`
+  )
+}
+
+export function createWhatsappShare(
+  companyId: string,
+  input: { targetCompanyId: string; confirmReplace?: boolean }
+): Promise<unknown> {
+  return apiClient(
+    `/admin/whatsapp/instances/company/${companyId}/shares`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    }
+  )
+}
+
+export function deleteWhatsappShare(
+  companyId: string,
+  shareCompanyId: string
+): Promise<{ message: string }> {
+  return apiClient<{ message: string }>(
+    `/admin/whatsapp/instances/company/${companyId}/shares/${shareCompanyId}`,
+    { method: "DELETE" }
   )
 }
 

@@ -6,6 +6,7 @@ import { UazapiClient } from '../uazapi/uazapi.client';
 import {
   WhatsappCompanyConnectionSnapshotService,
 } from '../application/whatsapp-company-connection-snapshot.service';
+import { WhatsappInstanceResolver } from '../application/whatsapp-instance-resolver.service';
 
 @Injectable()
 export class WhatsappConnectionReconcileTasks {
@@ -15,6 +16,7 @@ export class WhatsappConnectionReconcileTasks {
     private readonly uazapiClient: UazapiClient,
     private readonly prisma: PrismaService,
     private readonly snapshotService: WhatsappCompanyConnectionSnapshotService,
+    private readonly instanceResolver: WhatsappInstanceResolver,
   ) {}
 
   /** A cada 30 minutos alinha snapshot e status do banco com a UAZAPI. */
@@ -53,7 +55,10 @@ export class WhatsappConnectionReconcileTasks {
               data: { status: WhatsappInstanceStatus.DISCONNECTED },
             });
           }
-          await this.snapshotService.markAbsent(db.companyId);
+          const groupCompanyIds = await this.instanceResolver.listGroupCompanyIds(db.id);
+          await this.snapshotService.markAbsentForGroup(
+            groupCompanyIds.length > 0 ? groupCompanyIds : [db.companyId],
+          );
           markedAbsent++;
           continue;
         }
@@ -77,16 +82,19 @@ export class WhatsappConnectionReconcileTasks {
               new Date()
             : this.parseDate(remote.updated) ?? new Date();
 
-        await this.snapshotService.upsertFromEvent({
-          companyId: db.companyId,
-          instanceToken: remote.token,
-          instanceName: remote.name,
-          systemName: remote.systemName ?? null,
-          status: snapshotStatus,
-          eventAt,
-          reconciled: true,
-          touchDisconnectedAt: hasExplicitDisconnect,
-        });
+        const groupCompanyIds = await this.instanceResolver.listGroupCompanyIds(db.id);
+        await this.snapshotService.upsertForGroup(
+          groupCompanyIds.length > 0 ? groupCompanyIds : [db.companyId],
+          {
+            instanceToken: remote.token,
+            instanceName: remote.name,
+            systemName: remote.systemName ?? null,
+            status: snapshotStatus,
+            eventAt,
+            reconciled: true,
+            touchDisconnectedAt: hasExplicitDisconnect,
+          },
+        );
         synced++;
       } catch (error: any) {
         errors++;

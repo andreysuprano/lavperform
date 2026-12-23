@@ -4,6 +4,8 @@ import { UazapiCheckInstancePool } from 'src/whatsapp/uazapi/uazapi-check-instan
 import { UazapiClient } from 'src/whatsapp/uazapi/uazapi.client';
 import { AiAgentService } from 'src/ai-agent/application/ai-agent.service';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { WhatsappCompanyConnectionSnapshotService } from 'src/whatsapp/application/whatsapp-company-connection-snapshot.service';
+import { WhatsappInstanceResolver } from 'src/whatsapp/application/whatsapp-instance-resolver.service';
 
 describe('UazapiCheckInstancePool Nest wiring', () => {
   it('resolves WhatsappService with the in-memory pool', async () => {
@@ -22,6 +24,8 @@ describe('UazapiCheckInstancePool Nest wiring', () => {
         { provide: 'ICompanyRepository', useValue: {} },
         { provide: AiAgentService, useValue: { ensureActiveAgentWebhook: jest.fn() } },
         { provide: PrismaService, useValue: { customer: { update: jest.fn() } } },
+        { provide: WhatsappCompanyConnectionSnapshotService, useValue: {} },
+        { provide: WhatsappInstanceResolver, useValue: {} },
       ],
     }).compile();
 

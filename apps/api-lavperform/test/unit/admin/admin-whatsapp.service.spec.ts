@@ -24,6 +24,8 @@ describe('AdminWhatsappService', () => {
       prisma,
       instanceRepository,
       snapshotService,
+      { resolveForCompany: jest.fn() } as any,
+      { previewShare: jest.fn(), createShare: jest.fn(), deleteShare: jest.fn() } as any,
     );
   });
 

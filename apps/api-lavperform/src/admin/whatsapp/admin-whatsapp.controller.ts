@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AdminJwtGuard } from '../auth/guards/admin-jwt.guard';
 import { AdminWhatsappService } from './admin-whatsapp.service';
@@ -7,6 +7,7 @@ import { WhatsappConnectionReconcileTasks } from '../../whatsapp/crons/whatsapp-
 import { CreateConnectionLinkDto } from './dto/create-connection-link.dto';
 import { SetGlobalWebhookDto } from './dto/set-global-webhook.dto';
 import { UpdateInstanceAdminFieldsDto } from './dto/update-instance-admin-fields.dto';
+import { CreateWhatsappShareDto } from './dto/create-whatsapp-share.dto';
 
 @ApiTags('Admin WhatsApp (UAZAPI)')
 @ApiBearerAuth()
@@ -62,6 +63,37 @@ export class AdminWhatsappController {
   @ApiParam({ name: 'companyId', description: 'ID da empresa' })
   getInstanceByCompany(@Param('companyId') companyId: string) {
     return this.adminWhatsappService.getInstanceByCompany(companyId);
+  }
+
+  @Get('instances/company/:companyId/shares/preview')
+  @ApiOperation({ summary: 'Pré-visualizar compartilhamento de WhatsApp com outra loja' })
+  previewShare(
+    @Param('companyId') companyId: string,
+    @Query('targetCompanyId') targetCompanyId: string,
+  ) {
+    return this.adminWhatsappService.previewShare(companyId, targetCompanyId);
+  }
+
+  @Post('instances/company/:companyId/shares')
+  @ApiOperation({ summary: 'Compartilhar a instância WhatsApp da loja dona com outra loja' })
+  createShare(
+    @Param('companyId') companyId: string,
+    @Body() dto: CreateWhatsappShareDto,
+  ) {
+    return this.adminWhatsappService.createShare(
+      companyId,
+      dto.targetCompanyId,
+      dto.confirmReplace,
+    );
+  }
+
+  @Delete('instances/company/:companyId/shares/:shareCompanyId')
+  @ApiOperation({ summary: 'Desvincular uma loja do WhatsApp compartilhado' })
+  deleteShare(
+    @Param('companyId') companyId: string,
+    @Param('shareCompanyId') shareCompanyId: string,
+  ) {
+    return this.adminWhatsappService.deleteShare(companyId, shareCompanyId);
   }
 
   @Post('instances')

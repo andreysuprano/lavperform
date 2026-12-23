@@ -36,6 +36,8 @@ describe('AdminWhatsappConnectionLinkService', () => {
       uazapiClient,
       whatsappService,
       instanceRepository,
+      {} as any,
+      { assertOwnerCanManage: jest.fn() } as any,
     );
   });
 

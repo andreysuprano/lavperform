@@ -65,6 +65,7 @@ model Company {
   customers                 Customer[]
   campaigns                 Campaign[]
   whatsappInstances         WhatsappInstance[]
+  whatsappInstanceShare     WhatsappInstanceShare?
   whatsappConnectionLinks   WhatsappConnectionLink[]
   whatsappCompanyConnection WhatsappCompanyConnection?
   digitalMenuIntegration    DigitalMenuIntegration[]
@@ -832,9 +833,22 @@ model WhatsappInstance {
   createdAt   DateTime               @default(now())
   updatedAt   DateTime               @updatedAt
   connectionLinks WhatsappConnectionLink[]
+  shares          WhatsappInstanceShare[]
 
   @@index([phoneNumber])
   @@index([token])
+}
+
+model WhatsappInstanceShare {
+  id                 String           @id @default(uuid())
+  companyId          String           @unique
+  company            Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  whatsappInstanceId String
+  whatsappInstance   WhatsappInstance @relation(fields: [whatsappInstanceId], references: [id], onDelete: Cascade)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@index([whatsappInstanceId])
 }
 
 /// Snapshot de conexão WhatsApp por empresa. Sobrevive à limpeza de 1 dia na UAZAPI.

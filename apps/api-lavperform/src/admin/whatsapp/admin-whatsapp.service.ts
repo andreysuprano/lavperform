@@ -4,6 +4,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { UazapiClient } from '../../whatsapp/uazapi/uazapi.client';
 import { IWhatsappInstanceRepository } from '../../whatsapp/domain/whatsapp-instance.repository.interface';
 import { WhatsappCompanyConnectionSnapshotService } from '../../whatsapp/application/whatsapp-company-connection-snapshot.service';
+import { WhatsappInstanceResolver } from '../../whatsapp/application/whatsapp-instance-resolver.service';
+import { WhatsappInstanceShareService } from '../../whatsapp/application/whatsapp-instance-share.service';
 import { UpdateInstanceAdminFieldsDto } from './dto/update-instance-admin-fields.dto';
 import { SetGlobalWebhookDto } from './dto/set-global-webhook.dto';
 
@@ -17,6 +19,8 @@ export class AdminWhatsappService {
     @Inject('IWhatsappInstanceRepository')
     private readonly instanceRepository: IWhatsappInstanceRepository,
     private readonly snapshotService: WhatsappCompanyConnectionSnapshotService,
+    private readonly instanceResolver: WhatsappInstanceResolver,
+    private readonly shareService: WhatsappInstanceShareService,
   ) {}
 
   /**
@@ -119,6 +123,7 @@ export class AdminWhatsappService {
         deletedAt: null,
         state: 'ACTIVE',
         whatsappCompanyConnection: { is: null },
+        whatsappInstanceShare: { is: null },
         whatsappInstances: { none: { status: WhatsappInstanceStatus.CONNECTED } },
       },
       select: { id: true, name: true, email: true, cnpj: true, state: true, updatedAt: true },
@@ -164,13 +169,21 @@ export class AdminWhatsappService {
       throw new NotFoundException('Empresa não encontrada');
     }
 
-    const dbInstance = await this.instanceRepository.findByCompanyId(companyId);
+    const resolved = await this.instanceResolver.resolveForCompany(companyId);
+    const dbInstance = resolved.instance;
     const connection = await this.prisma.whatsappCompanyConnection.findUnique({
       where: { companyId },
     });
 
     if (!dbInstance) {
-      return { company, instance: null, connection };
+      return {
+        company,
+        instance: null,
+        connection,
+        role: resolved.role,
+        ownerCompany: resolved.ownerCompany,
+        sharedCompanies: resolved.sharedCompanies,
+      };
     }
 
     const allInstances = await this.uazapiClient.getAllInstances();
@@ -183,7 +196,22 @@ export class AdminWhatsappService {
         uazapi: uazapiInstance ?? null,
       },
       connection,
+      role: resolved.role,
+      ownerCompany: resolved.ownerCompany,
+      sharedCompanies: resolved.sharedCompanies,
     };
+  }
+
+  previewShare(ownerCompanyId: string, targetCompanyId: string) {
+    return this.shareService.previewShare(ownerCompanyId, targetCompanyId);
+  }
+
+  createShare(ownerCompanyId: string, targetCompanyId: string, confirmReplace?: boolean) {
+    return this.shareService.createShare(ownerCompanyId, targetCompanyId, confirmReplace);
+  }
+
+  deleteShare(ownerCompanyId: string, shareCompanyId: string) {
+    return this.shareService.deleteShare(ownerCompanyId, shareCompanyId);
   }
 
   async createInstance(name: string, companyId: string) {
@@ -194,6 +222,13 @@ export class AdminWhatsappService {
 
     if (!company) {
       throw new NotFoundException('Empresa não encontrada');
+    }
+
+    const resolved = await this.instanceResolver.resolveForCompany(companyId);
+    if (resolved.role === 'shared') {
+      throw new ConflictException(
+        'Esta empresa compartilha o WhatsApp de outra loja. Desvincule antes de criar uma instância própria.',
+      );
     }
 
     const existing = await this.instanceRepository.findByCompanyId(companyId);

@@ -22,4 +22,25 @@ export class InstanceStatusResponseDto {
     nullable: true
   })
   phoneNumber: string | null;
+
+  @ApiProperty({
+    description: 'Papel da empresa em relação à instância: owner, shared ou none',
+    example: 'owner',
+    required: false,
+  })
+  role?: 'owner' | 'shared' | 'none';
+
+  @ApiProperty({
+    description: 'Nome da loja dona quando o WhatsApp é compartilhado',
+    required: false,
+    nullable: true,
+  })
+  ownerCompanyName?: string | null;
+
+  @ApiProperty({
+    description: 'Nome da unidade cujo agente atende o número compartilhado',
+    required: false,
+    nullable: true,
+  })
+  agentOwnerName?: string | null;
 } 
