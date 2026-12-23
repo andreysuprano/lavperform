@@ -19,6 +19,7 @@ describe('OrderIngestionService', () => {
 
   const mockQueue = {
     add: jest.fn(),
+    getJob: jest.fn(),
   };
 
   const ctx = {
@@ -55,6 +56,7 @@ describe('OrderIngestionService', () => {
 
     service = module.get(OrderIngestionService);
     jest.clearAllMocks();
+    mockQueue.getJob.mockResolvedValue(null);
   });
 
   it('retorna already_received quando pedido já existe', async () => {
@@ -135,5 +137,41 @@ describe('OrderIngestionService', () => {
     await expect(service.enqueue(ctx, payload)).rejects.toThrow(
       ServiceUnavailableException,
     );
+  });
+
+  it('remove o job que falhou antes de enfileirar de novo', async () => {
+    const failed = {
+      isFailed: jest.fn().mockResolvedValue(true),
+      remove: jest.fn().mockResolvedValue(undefined),
+    };
+    mockPrisma.order.findUnique.mockResolvedValue(null);
+    mockQueue.getJob.mockResolvedValue(failed);
+    mockQueue.add.mockResolvedValue({ id: 'company-1:order-123' });
+
+    const result = await service.enqueue(ctx, payload);
+
+    expect(mockQueue.getJob).toHaveBeenCalledWith('company-1:order-123');
+    expect(failed.remove).toHaveBeenCalled();
+    expect(failed.remove.mock.invocationCallOrder[0]).toBeLessThan(
+      mockQueue.add.mock.invocationCallOrder[0],
+    );
+    expect(result).toEqual(
+      expect.objectContaining({ status: 'queued', externalOrderId: 'order-123' }),
+    );
+  });
+
+  it('não mexe no job que ainda está na fila', async () => {
+    const waiting = {
+      isFailed: jest.fn().mockResolvedValue(false),
+      remove: jest.fn(),
+    };
+    mockPrisma.order.findUnique.mockResolvedValue(null);
+    mockQueue.getJob.mockResolvedValue(waiting);
+    mockQueue.add.mockResolvedValue({ id: 'company-1:order-123' });
+
+    await service.enqueue(ctx, payload);
+
+    expect(waiting.remove).not.toHaveBeenCalled();
+    expect(mockQueue.add).toHaveBeenCalled();
   });
 });

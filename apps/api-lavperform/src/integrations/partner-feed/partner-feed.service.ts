@@ -186,17 +186,28 @@ export class PartnerFeedService {
       return;
     }
 
+    let withoutContact = 0;
+    let queued = 0;
+    let alreadyReceived = 0;
+    let failed = 0;
+
     for (const order of orders) {
-      if (!order.customer?.phone && !order.customer?.cpf) continue;
+      if (!order.customer?.phone && !order.customer?.cpf) {
+        withoutContact++;
+        continue;
+      }
       const payload = integration.partner
         ? { ...order, partnerId: integration.partner.id }
         : order;
       try {
-        await this.ingestion.enqueue(
+        const result = await this.ingestion.enqueue(
           { apiKeyId: 'partner-session-feed', companyId: integration.companyId },
           payload,
         );
+        if (result.status === 'already_received') alreadyReceived++;
+        else queued++;
       } catch (error) {
+        failed++;
         this.logger.warn(
           `Falha ao enfileirar ${order.externalOrderId} (${partnerSlug}): ${
             error instanceof Error ? error.message : String(error)
@@ -204,6 +215,10 @@ export class PartnerFeedService {
         );
       }
     }
+
+    this.logger.log(
+      `${partnerSlug} empresa ${integration.companyId} em ${date}: ${orders.length} venda(s) do parceiro, ${withoutContact} sem telefone nem CPF, ${queued} enfileirada(s), ${alreadyReceived} já recebida(s), ${failed} falha(s)`,
+    );
   }
 }
 
