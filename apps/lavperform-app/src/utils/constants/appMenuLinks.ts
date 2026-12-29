@@ -19,6 +19,7 @@ import {
   LuRadio,
   LuShare2,
   LuSparkles,
+  LuStar,
   LuTag,
   LuTimer,
   LuUserRound,
@@ -85,6 +86,34 @@ export const MENU_ITEMS = [
         href: '/trafego/gtm',
         icon: LuTag,
         badge: 'Em breve',
+      },
+    ],
+  },
+  {
+    label: 'Google Meu Negócio',
+    icon: LuMapPin,
+    href: '/google-meu-negocio',
+    isNew: true,
+    links: [
+      {
+        label: 'Conexão',
+        href: '/google-meu-negocio',
+        icon: LuPlug,
+      },
+      {
+        label: 'Relatórios',
+        href: '/google-meu-negocio/relatorios',
+        icon: LuChartColumn,
+      },
+      {
+        label: 'Avaliações',
+        href: '/google-meu-negocio/avaliacoes',
+        icon: LuStar,
+      },
+      {
+        label: 'Posts',
+        href: '/google-meu-negocio/posts',
+        icon: LuMegaphone,
       },
     ],
   },

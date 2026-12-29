@@ -1,0 +1,191 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+
+import { CompanyAccessGuard } from './company-access.guard';
+import {
+  ReplyGoogleReviewDto,
+  SaveGoogleSelectionDto,
+} from './dto/google-meu-negocio.dto';
+import { GoogleMeuNegocioService } from './google-meu-negocio.service';
+
+type AuthRequest = { user: { userId: string } };
+
+@ApiTags('Google Meu Negócio')
+@ApiBearerAuth()
+@UseGuards(AuthGuard('jwt'), CompanyAccessGuard)
+@Controller('google-meu-negocio/companies/:companyId')
+export class GoogleMeuNegocioController {
+  constructor(private readonly google: GoogleMeuNegocioService) {}
+
+  @Get('status')
+  status(
+    @Req() req: AuthRequest,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+  ) {
+    return this.google.status(req.user.userId, companyId);
+  }
+
+  @Post('oauth/start')
+  startOauth(
+    @Req() req: AuthRequest,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+  ) {
+    return this.google.startOauth(req.user.userId, companyId);
+  }
+
+  @Get('connections')
+  connections(
+    @Req() req: AuthRequest,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+  ) {
+    return this.google.listConnections(req.user.userId, companyId);
+  }
+
+  @Delete('connections/:id')
+  disconnect(
+    @Req() req: AuthRequest,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Param('id') id: string,
+  ) {
+    return this.google.disconnect(req.user.userId, companyId, id);
+  }
+
+  @Get('connections/:id/locations')
+  locations(
+    @Req() req: AuthRequest,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Param('id') id: string,
+  ) {
+    return this.google.listLocations(req.user.userId, companyId, id);
+  }
+
+  @Get('connections/:id/ads-customers')
+  adsCustomers(
+    @Req() req: AuthRequest,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Param('id') id: string,
+  ) {
+    return this.google.listAdsCustomers(req.user.userId, companyId, id);
+  }
+
+  @Put('selection')
+  saveSelection(
+    @Req() req: AuthRequest,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Body() body: SaveGoogleSelectionDto,
+  ) {
+    return this.google.saveSelection(req.user.userId, companyId, body);
+  }
+
+  @Get('reports/business-profile')
+  reportsBusinessProfile(
+    @Req() req: AuthRequest,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Query('startDate') startDate: string,
+    @Query('endDate') endDate: string,
+  ) {
+    return this.google.reportsBusinessProfile(
+      req.user.userId,
+      companyId,
+      startDate,
+      endDate,
+    );
+  }
+
+  @Get('reports/google-ads')
+  reportsGoogleAds(
+    @Req() req: AuthRequest,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Query('startDate') startDate: string,
+    @Query('endDate') endDate: string,
+  ) {
+    return this.google.reportsGoogleAds(
+      req.user.userId,
+      companyId,
+      startDate,
+      endDate,
+    );
+  }
+
+  @Get('reviews')
+  reviews(
+    @Req() req: AuthRequest,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+  ) {
+    return this.google.listReviews(req.user.userId, companyId);
+  }
+
+  @Put('reviews/:reviewId/reply')
+  replyReview(
+    @Req() req: AuthRequest,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Param('reviewId') reviewId: string,
+    @Body() body: ReplyGoogleReviewDto,
+  ) {
+    return this.google.replyReview(
+      req.user.userId,
+      companyId,
+      reviewId,
+      body.comment,
+    );
+  }
+
+  @Delete('reviews/:reviewId/reply')
+  deleteReply(
+    @Req() req: AuthRequest,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Param('reviewId') reviewId: string,
+  ) {
+    return this.google.deleteReply(req.user.userId, companyId, reviewId);
+  }
+
+  @Get('posts')
+  posts(
+    @Req() req: AuthRequest,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+  ) {
+    return this.google.listPosts(req.user.userId, companyId);
+  }
+
+  @Post('posts')
+  createPost(
+    @Req() req: AuthRequest,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Body() body: Record<string, unknown>,
+  ) {
+    return this.google.createPost(req.user.userId, companyId, body);
+  }
+
+  @Patch('posts/:postId')
+  updatePost(
+    @Req() req: AuthRequest,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Param('postId') postId: string,
+    @Body() body: Record<string, unknown>,
+  ) {
+    return this.google.updatePost(req.user.userId, companyId, postId, body);
+  }
+
+  @Delete('posts/:postId')
+  deletePost(
+    @Req() req: AuthRequest,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Param('postId') postId: string,
+  ) {
+    return this.google.deletePost(req.user.userId, companyId, postId);
+  }
+}

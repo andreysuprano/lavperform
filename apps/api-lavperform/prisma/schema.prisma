@@ -106,6 +106,7 @@ model Company {
   swlSyncState              SwlSyncState?
   swlCustomerLinks          SwlCustomerLink[]
   dataFreshness             CompanyDataFreshness?
+  googleBusiness            CompanyGoogleBusiness?
 
   @@index([businessPartnerId])
   @@index([deletedAt])
@@ -1100,6 +1101,20 @@ model CompanyGtmContainer {
   updatedAt   DateTime @updatedAt
 
   @@map("company_gtm_containers")
+}
+
+model CompanyGoogleBusiness {
+  companyId       String   @id
+  company         Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  gmbTenantId     String
+  encryptedApiKey String
+  connectionId    String?
+  locationId      String?
+  adsCustomerId   String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("company_google_business")
 }
 
 model LinkPage {

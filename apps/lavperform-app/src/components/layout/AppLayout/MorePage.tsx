@@ -38,6 +38,7 @@ type Row = {
 
 const MARKETING: Array<Omit<Row, 'icon'>> = [
   { label: 'Tráfego', href: '/trafego', color: '#2563eb', section: true },
+  { label: 'Google Meu Negócio', href: '/google-meu-negocio', color: '#093A58', section: true },
   { label: 'Canais de Comunicação', href: '/channels', color: '#16a34a' },
   { label: 'Agente de IA', href: '/whitelabel/ai-agent', color: '#7c3aed' },
   { label: 'Landing Page', href: '/whitelabel/landing-page', color: '#0891b2', section: true },

@@ -28,6 +28,22 @@ describe('menu de Redes Sociais oculto', () => {
   })
 })
 
+describe('menu de Google Meu Negócio', () => {
+  it('fica abaixo de Tráfego com os quatro links', () => {
+    const labels = MENU_ITEMS.map((item) => item.label)
+    expect(labels.indexOf('Google Meu Negócio')).toBe(
+      labels.indexOf('Tráfego') + 1
+    )
+    const item = MENU_ITEMS.find((entry) => entry.href === '/google-meu-negocio')
+    expect(item?.links?.map((link) => link.href)).toEqual([
+      '/google-meu-negocio',
+      '/google-meu-negocio/relatorios',
+      '/google-meu-negocio/avaliacoes',
+      '/google-meu-negocio/posts',
+    ])
+  })
+})
+
 describe('menu de Clientes', () => {
   it('Clientes tem Relatórios depois de Base de clientes', () => {
     const customers = MENU_ITEMS.find((item) => item.href === '/customers')

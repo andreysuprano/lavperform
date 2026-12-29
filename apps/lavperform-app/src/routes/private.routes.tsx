@@ -246,6 +246,26 @@ const TagManagerPage = lazy(() =>
     default: module.TagManagerPage,
   }))
 )
+const GoogleConnectionPage = lazy(() =>
+  import('@/pages/google-business/GoogleConnectionPage').then((module) => ({
+    default: module.GoogleConnectionPage,
+  }))
+)
+const GoogleReportsPage = lazy(() =>
+  import('@/pages/google-business/GoogleReportsPage').then((module) => ({
+    default: module.GoogleReportsPage,
+  }))
+)
+const GoogleReviewsPage = lazy(() =>
+  import('@/pages/google-business/GoogleReviewsPage').then((module) => ({
+    default: module.GoogleReviewsPage,
+  }))
+)
+const GooglePostsPage = lazy(() =>
+  import('@/pages/google-business/GooglePostsPage').then((module) => ({
+    default: module.GooglePostsPage,
+  }))
+)
 const FoodAdsCampaignsPage = lazy(() =>
   import('@/pages/foodads/FoodAdsCampaignsPage').then((module) => ({
     default: module.FoodAdsCampaignsPage,
@@ -335,6 +355,22 @@ export function PrivateRoutes() {
             </TrafficScreen>
           }
           path="/trafego/gtm"
+        />
+        <Route
+          element={<GoogleConnectionPage />}
+          path="/google-meu-negocio"
+        />
+        <Route
+          element={<GoogleReportsPage />}
+          path="/google-meu-negocio/relatorios"
+        />
+        <Route
+          element={<GoogleReviewsPage />}
+          path="/google-meu-negocio/avaliacoes"
+        />
+        <Route
+          element={<GooglePostsPage />}
+          path="/google-meu-negocio/posts"
         />
         <Route
           element={<Home />}
