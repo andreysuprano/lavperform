@@ -123,6 +123,53 @@ export function useGoogleAdsReport(
   })
 }
 
+export function useGoogleSearchKeywords(
+  companyId: string,
+  startMonth: string,
+  endMonth: string,
+  enabled = true
+) {
+  return useQuery({
+    queryKey: [
+      'company',
+      'google-search-keywords',
+      companyId,
+      startMonth,
+      endMonth,
+    ],
+    enabled: Boolean(companyId) && enabled,
+    queryFn: async () =>
+      (
+        await googleMeuNegocioService.searchKeywords(
+          companyId,
+          startMonth,
+          endMonth
+        )
+      ).data,
+  })
+}
+
+export function useGoogleReviewAgent(companyId?: string, enabled = true) {
+  return useQuery({
+    queryKey: ['company', 'google-review-agent', companyId],
+    enabled: Boolean(companyId) && enabled,
+    queryFn: async () =>
+      (await googleMeuNegocioService.reviewAgent(companyId ?? '')).data,
+  })
+}
+
+export function useSaveGoogleReviewAgent(companyId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { enabled: boolean; tone?: string }) =>
+      googleMeuNegocioService.saveReviewAgent(companyId, body),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: ['company', 'google-review-agent', companyId],
+      }),
+  })
+}
+
 export function useGoogleReviews(companyId?: string, enabled = true) {
   return useQuery({
     queryKey: ['company', 'google-reviews', companyId],

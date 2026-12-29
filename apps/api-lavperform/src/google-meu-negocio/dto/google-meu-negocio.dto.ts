@@ -1,4 +1,4 @@
-import { IsOptional, IsString, MinLength } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, MinLength } from 'class-validator';
 
 export class SaveGoogleSelectionDto {
   @IsString()
@@ -18,4 +18,13 @@ export class ReplyGoogleReviewDto {
   @IsString()
   @MinLength(1)
   comment: string;
+}
+
+export class SaveGoogleReviewAgentDto {
+  @IsBoolean()
+  enabled: boolean;
+
+  @IsOptional()
+  @IsString()
+  tone?: string;
 }

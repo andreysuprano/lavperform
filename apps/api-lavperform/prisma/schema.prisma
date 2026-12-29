@@ -1104,17 +1104,32 @@ model CompanyGtmContainer {
 }
 
 model CompanyGoogleBusiness {
-  companyId       String   @id
-  company         Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  gmbTenantId     String
-  encryptedApiKey String
-  connectionId    String?
-  locationId      String?
-  adsCustomerId   String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  companyId            String                  @id
+  company              Company                 @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  gmbTenantId          String
+  encryptedApiKey      String
+  connectionId         String?
+  locationId           String?
+  adsCustomerId        String?
+  reviewAgentEnabled   Boolean                 @default(false)
+  reviewAgentTone      String?
+  reviewAgentEnabledAt DateTime?
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+  reviewDecisions      GoogleReviewDecision[]
 
   @@map("company_google_business")
+}
+
+model GoogleReviewDecision {
+  companyId String
+  reviewId  String
+  action    String
+  createdAt DateTime              @default(now())
+  company   CompanyGoogleBusiness @relation(fields: [companyId], references: [companyId], onDelete: Cascade)
+
+  @@id([companyId, reviewId])
+  @@map("google_review_decision")
 }
 
 model LinkPage {

@@ -9,7 +9,7 @@ import {
   Text,
 } from '@chakra-ui/react'
 import { useEffect, useMemo, useState } from 'react'
-import { LuChartColumn } from 'react-icons/lu'
+import { FcGoogle } from 'react-icons/fc'
 import {
   CartesianGrid,
   Legend,
@@ -27,6 +27,7 @@ import {
   useGoogleAdsReport,
   useGoogleBusinessProfileReport,
   useGoogleMeuNegocioStatus,
+  useGoogleSearchKeywords,
 } from '@/hooks/queries/useGoogleMeuNegocio'
 import { RechartsFrame, useRechartsTheme } from '@/hooks/useRechartsTheme'
 
@@ -96,6 +97,13 @@ export function GoogleReportsPage() {
     endDate,
     requested && canLoadAds
   )
+  const month = endDate.slice(0, 7)
+  const keywords = useGoogleSearchKeywords(
+    companyId,
+    month,
+    month,
+    requested && canLoadProfile
+  )
   const parsed = useMemo(
     () => parseGoogleProfileReport(profile.data?.data),
     [profile.data?.data]
@@ -120,6 +128,7 @@ export function GoogleReportsPage() {
     setRequested(true)
     try {
       if (canLoadProfile) await profile.refetch()
+      if (canLoadProfile) await keywords.refetch()
       if (canLoadAds) await ads.refetch()
     } catch (err) {
       setError(googleErrorMessage(err, 'Falha ao carregar relatórios'))
@@ -128,7 +137,7 @@ export function GoogleReportsPage() {
 
   return (
     <AppContentLayout
-      icon={<LuChartColumn />}
+      icon={<FcGoogle />}
       title="Relatórios"
     >
       <GooglePageShell wide>
@@ -168,7 +177,9 @@ export function GoogleReportsPage() {
               <Button
                 bg="#093A58"
                 color="white"
-                loading={profile.isFetching || ads.isFetching}
+                loading={
+                  profile.isFetching || ads.isFetching || keywords.isFetching
+                }
                 onClick={() => {
                   void refresh()
                 }}
@@ -220,6 +231,10 @@ export function GoogleReportsPage() {
                       label="Site"
                       value={parsed.totals.website}
                     />
+                    <MetricCard
+                      label="Mensagens"
+                      value={parsed.totals.messages}
+                    />
                   </SimpleGrid>
                   <RechartsFrame h="280px">
                     <ResponsiveContainer
@@ -259,9 +274,46 @@ export function GoogleReportsPage() {
                           strokeWidth={2}
                           type="monotone"
                         />
+                        <Line
+                          dataKey="website"
+                          dot={false}
+                          name="Site"
+                          stroke="#4285F4"
+                          strokeWidth={2}
+                          type="monotone"
+                        />
                       </LineChart>
                     </ResponsiveContainer>
                   </RechartsFrame>
+                  <Box>
+                    <Text
+                      fontWeight="semibold"
+                      mb={2}
+                    >
+                      Palavras buscadas
+                    </Text>
+                    {(keywords.data?.keywords ?? []).length === 0 ? (
+                      <Text color="fg.muted">
+                        Nenhuma palavra buscada neste mês.
+                      </Text>
+                    ) : (
+                      <Stack gap={2}>
+                        {(keywords.data?.keywords ?? []).map((item) => (
+                          <Flex
+                            justify="space-between"
+                            key={item.keyword}
+                          >
+                            <Text>{item.keyword}</Text>
+                            <Text fontWeight="semibold">
+                              {item.threshold
+                                ? `menos de ${item.threshold}`
+                                : formatCount(item.value)}
+                            </Text>
+                          </Flex>
+                        ))}
+                      </Stack>
+                    )}
+                  </Box>
                 </Stack>
               ) : (
                 <Text color="fg.muted">
