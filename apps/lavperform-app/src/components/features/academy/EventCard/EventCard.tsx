@@ -24,6 +24,7 @@ function EventCardBase({
         textDecoration: 'none',
       }}
       asChild
+      bg="bg.panel"
       borderRadius="md"
       borderWidth={1}
       className="embla__slide"

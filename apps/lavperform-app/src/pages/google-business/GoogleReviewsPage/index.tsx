@@ -1,4 +1,14 @@
-import { Box, Button, Flex, Stack, Text, Textarea } from '@chakra-ui/react'
+import {
+  Avatar,
+  Box,
+  Button,
+  Flex,
+  HStack,
+  Icon,
+  Stack,
+  Text,
+  Textarea,
+} from '@chakra-ui/react'
 import { useEffect, useState } from 'react'
 import { LuStar } from 'react-icons/lu'
 
@@ -12,6 +22,27 @@ import {
 } from '@/hooks/queries/useGoogleMeuNegocio'
 
 import { GoogleAreaGate, googleErrorMessage } from '../googleArea'
+import { GooglePageShell } from '../GooglePageShell'
+import { starCount } from '../parseGoogleProfileReport'
+
+function ReviewStars({ rating }: { rating: string | null }) {
+  const count = starCount(rating)
+  return (
+    <HStack
+      aria-label={`${count} estrelas`}
+      gap={0.5}
+    >
+      {Array.from({ length: 5 }).map((_, index) => (
+        <Icon
+          color={index < count ? '#F5B400' : 'fg.muted'}
+          key={index}
+        >
+          <LuStar fill={index < count ? '#F5B400' : 'none'} />
+        </Icon>
+      ))}
+    </HStack>
+  )
+}
 
 export function GoogleReviewsPage() {
   const { selectedCompany } = useAuth()
@@ -55,71 +86,89 @@ export function GoogleReviewsPage() {
       icon={<LuStar />}
       title="Avaliações"
     >
-      {gate ?? (
-        <Stack gap={4}>
-          {error ? <Text color="red.600">{error}</Text> : null}
-          {(reviews.data?.reviews ?? []).map((review) => (
-            <Box
-              borderColor="border"
-              borderRadius="xl"
-              borderWidth="1px"
-              key={review.reviewId}
-              p={4}
-            >
-              <Text fontWeight="semibold">
-                {review.reviewerName || 'Cliente'} · {review.starRating}
-              </Text>
-              <Text mt={2}>{review.comment || 'Sem comentário'}</Text>
-              {review.replyComment ? (
-                <Text
-                  color="fg.muted"
-                  mt={2}
+      <GooglePageShell>
+        {gate ?? (
+          <Stack gap={4}>
+            {error ? <Text color="red.600">{error}</Text> : null}
+            {(reviews.data?.reviews ?? []).map((review) => {
+              const name = review.reviewerName || 'Cliente'
+              return (
+                <Box
+                  bg="bg.panel"
+                  borderColor="border"
+                  borderRadius="xl"
+                  borderWidth="1px"
+                  key={review.reviewId}
+                  p={4}
                 >
-                  Resposta: {review.replyComment}
-                </Text>
-              ) : null}
-              <Textarea
-                mt={3}
-                onChange={(event) =>
-                  setDrafts((current) => ({
-                    ...current,
-                    [review.reviewId]: event.target.value,
-                  }))
-                }
-                placeholder="Escreva uma resposta"
-                value={
-                  drafts[review.reviewId] ?? review.replyComment ?? ''
-                }
-              />
-              <Flex
-                gap={2}
-                mt={3}
-              >
-                <Button
-                  bg="#093A58"
-                  color="white"
-                  loading={reply.isPending}
-                  onClick={() => {
-                    void sendReply(review.reviewId)
-                  }}
-                >
-                  Responder
-                </Button>
-                {review.replyComment ? (
-                  <Button
-                    onClick={() => {
-                      void removeReply.mutateAsync(review.reviewId)
-                    }}
-                    variant="outline"
+                  <Flex
+                    align="center"
+                    gap={3}
                   >
-                    Apagar resposta
-                  </Button>
-                ) : null}
-              </Flex>
-            </Box>
-          ))}
-        </Stack>
-      )}
+                    <Avatar.Root size="md">
+                      <Avatar.Fallback name={name} />
+                      {review.reviewerPhotoUrl ? (
+                        <Avatar.Image src={review.reviewerPhotoUrl} />
+                      ) : null}
+                    </Avatar.Root>
+                    <Box flex={1}>
+                      <Text fontWeight="semibold">{name}</Text>
+                      <ReviewStars rating={review.starRating} />
+                    </Box>
+                  </Flex>
+                  <Text mt={3}>{review.comment || 'Sem comentário'}</Text>
+                  {review.replyComment ? (
+                    <Text
+                      color="fg.muted"
+                      mt={2}
+                    >
+                      Resposta: {review.replyComment}
+                    </Text>
+                  ) : null}
+                  <Textarea
+                    mt={3}
+                    onChange={(event) =>
+                      setDrafts((current) => ({
+                        ...current,
+                        [review.reviewId]: event.target.value,
+                      }))
+                    }
+                    placeholder="Escreva uma resposta"
+                    value={
+                      drafts[review.reviewId] ?? review.replyComment ?? ''
+                    }
+                  />
+                  <Flex
+                    gap={2}
+                    mt={3}
+                  >
+                    <Button
+                      bg="#093A58"
+                      color="white"
+                      loading={reply.isPending}
+                      onClick={() => {
+                        void sendReply(review.reviewId)
+                      }}
+                    >
+                      Responder
+                    </Button>
+                    {review.replyComment ? (
+                      <Button
+                        onClick={() => {
+                          void removeReply.mutateAsync(review.reviewId)
+                        }}
+                        variant="outline"
+                      >
+                        Apagar resposta
+                      </Button>
+                    ) : null}
+                  </Flex>
+                </Box>
+              )
+            })}
+          </Stack>
+        )}
+      </GooglePageShell>
     </AppContentLayout>
   )
 }

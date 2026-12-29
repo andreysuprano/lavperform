@@ -24,6 +24,7 @@ function ChannelSelectCardBase({ channel, selected, onSelect }: ChannelCardProps
 
   return (
     <HStack
+      bg="bg.panel"
       borderColor={selected ? colors.primary : 'border'}
       borderRadius="md"
       borderWidth="1px"

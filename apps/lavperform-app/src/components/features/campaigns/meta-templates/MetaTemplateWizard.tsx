@@ -745,6 +745,7 @@ function StepMedia({
 
       {values.headerEnabled && (
         <Stack
+          bg="bg.panel"
           borderColor="border"
           borderRadius="lg"
           borderWidth="1px"
@@ -946,6 +947,7 @@ function StepFooterButtons({
       </Field.Root>
 
       <Box
+        bg="bg.panel"
         borderColor="border"
         borderRadius="lg"
         borderWidth="1px"

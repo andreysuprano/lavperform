@@ -594,6 +594,7 @@ export function PostRevisionStudio({
               ))}
             </HStack>
             <Flex
+              bg="bg.panel"
               borderColor={panelBorder}
               borderRadius="md"
               borderWidth="1px"

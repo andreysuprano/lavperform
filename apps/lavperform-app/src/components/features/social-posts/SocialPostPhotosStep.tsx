@@ -357,6 +357,7 @@ export function SocialPostPhotosStep({
       </Text>
       <Flex
         align="center"
+        bg="bg.panel"
         borderColor={tokens.border}
         borderRadius="12px"
         borderWidth="1px"

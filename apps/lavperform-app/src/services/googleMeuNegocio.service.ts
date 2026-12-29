@@ -27,6 +27,7 @@ export type GoogleAdsCustomer = {
 export type GoogleReview = {
   reviewId: string
   reviewerName: string | null
+  reviewerPhotoUrl?: string | null
   starRating: string | null
   comment: string | null
   replyComment: string | null

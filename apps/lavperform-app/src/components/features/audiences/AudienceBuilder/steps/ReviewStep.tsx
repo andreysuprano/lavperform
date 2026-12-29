@@ -53,6 +53,7 @@ export function ReviewStep({
       />
 
       <Box
+        bg="bg.panel"
         borderWidth="1px"
         borderRadius="lg"
         p={4}

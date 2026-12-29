@@ -314,6 +314,7 @@ export function CreativeForm({
               >
                 {existingImageUrls.map((imageUrl, index) => (
                   <Box
+                    bg="bg.panel"
                     borderColor="border.muted"
                     borderRadius="md"
                     borderWidth={1}

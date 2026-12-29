@@ -150,6 +150,7 @@ export function Images(props: FormStepsProps) {
           >
             {existingImages.map((imageUrl, index) => (
               <Box
+                bg="bg.panel"
                 borderColor="green.300"
                 borderRadius="md"
                 borderWidth={2}

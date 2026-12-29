@@ -149,6 +149,7 @@ function AcademyLessonPlayer({ courseId, lessonId }: Props) {
                             textDecoration: 'none',
                           }}
                           asChild
+                          bg="bg.panel"
                           borderColor="border"
                           borderRadius="md"
                           borderWidth={1}

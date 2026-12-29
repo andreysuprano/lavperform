@@ -577,6 +577,7 @@ function LabelDrop({ onFile }: { onFile: (file: File | undefined) => void }) {
   return (
     <Box
       as="label"
+      bg="bg.panel"
       border="1px dashed"
       borderColor="border"
       borderRadius="xl"

@@ -575,6 +575,7 @@ function AnsweredStep({
     return (
       <Flex
         align="flex-start"
+        bg="bg.panel"
         borderColor="border.muted"
         borderRadius="xl"
         borderWidth="1px"
@@ -606,7 +607,7 @@ function AnsweredStep({
   }
 
   return (
-    <Stack borderColor="border.muted" borderRadius="xl" borderWidth="1px" gap={3} px={4} py={3} ref={cardRef}>
+    <Stack bg="bg.panel" borderColor="border.muted" borderRadius="xl" borderWidth="1px" gap={3} px={4} py={3} ref={cardRef}>
       <Text color="fg.muted" fontSize="sm">
         {question}
       </Text>
@@ -643,7 +644,7 @@ function StoreGroup({
       <Text color="fg.muted" fontSize="sm" fontWeight="medium">
         {title}
       </Text>
-      <Stack borderColor="border.muted" borderRadius="xl" borderWidth="1px" gap={2} p={3}>
+      <Stack bg="bg.panel" borderColor="border.muted" borderRadius="xl" borderWidth="1px" gap={2} p={3}>
         {keys.map((fieldKey) => {
           const value = draft[fieldKey] ?? ''
           const showInput = editing || value.trim() === ''

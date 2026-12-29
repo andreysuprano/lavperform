@@ -244,6 +244,7 @@ export function PostCalendar({
 
       {view === 'month' ? (
         <Box
+          bg="bg.panel"
           borderColor="border"
           borderRadius="xl"
           borderWidth="1px"

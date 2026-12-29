@@ -17,6 +17,7 @@ const ChannelDropdownCardBase = ({
 
   return (
     <HStack
+      bg="bg.panel"
       borderRadius="md"
       borderWidth="1px"
       borderColor="border"

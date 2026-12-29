@@ -21,6 +21,8 @@ import {
   useStartGoogleOauth,
 } from '@/hooks/queries/useGoogleMeuNegocio'
 
+import { GooglePageShell } from '../GooglePageShell'
+
 export function GoogleConnectionPage() {
   const { selectedCompany } = useAuth()
   const companyId = selectedCompany?.id ?? ''
@@ -62,6 +64,7 @@ export function GoogleConnectionPage() {
         ) : null}
         {status.data.needsAttention ? (
           <Box
+            bg="bg.panel"
             borderColor="border"
             borderRadius="xl"
             borderWidth="1px"
@@ -93,6 +96,7 @@ export function GoogleConnectionPage() {
           </Box>
         ) : null}
         <Box
+          bg="bg.panel"
           borderColor="border"
           borderRadius="xl"
           borderWidth="1px"
@@ -111,6 +115,7 @@ export function GoogleConnectionPage() {
           </Button>
         </Box>
         <Box
+          bg="bg.panel"
           borderColor="border"
           borderRadius="xl"
           borderWidth="1px"
@@ -146,6 +151,7 @@ export function GoogleConnectionPage() {
         </Box>
         {connectionId ? (
           <Stack
+            bg="bg.panel"
             borderColor="border"
             borderRadius="xl"
             borderWidth="1px"
@@ -213,7 +219,7 @@ export function GoogleConnectionPage() {
       icon={<LuPlug />}
       title="Conexão"
     >
-      {body}
+      <GooglePageShell>{body}</GooglePageShell>
     </AppContentLayout>
   )
 }

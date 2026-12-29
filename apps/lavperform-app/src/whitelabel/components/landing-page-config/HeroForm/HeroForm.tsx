@@ -221,6 +221,7 @@ function HeroFormBase({ data, onChange, branding }: Props) {
                 {/* Preview da imagem existente */}
                 {watch('backgroundImage') && (
                   <Box
+                    bg="bg.panel"
                     borderColor="border.muted"
                     borderRadius="lg"
                     borderWidth="1px"
@@ -269,6 +270,7 @@ function HeroFormBase({ data, onChange, branding }: Props) {
                       cursor: 'pointer',
                     }}
                     alignItems="center"
+                    bg="bg.panel"
                     borderColor="bg.inverted"
                     borderRadius="lg"
                     borderStyle="dashed"

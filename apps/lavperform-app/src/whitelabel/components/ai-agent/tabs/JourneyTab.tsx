@@ -131,6 +131,7 @@ function SwitchRow({ label, description, checked, onChange }: SwitchRowProps) {
     <HStack
       justify="space-between"
       align="flex-start"
+      bg="bg.panel"
       borderWidth="1px"
       borderRadius="md"
       p={3}
@@ -347,7 +348,7 @@ function JourneyTabBase({ agent }: JourneyTabProps) {
                 Cadência de follow-ups
               </Text>
               {fields.map((field, index) => (
-                <Box key={field.id} borderWidth="1px" borderRadius="md" p={4}>
+                <Box bg="bg.panel" key={field.id} borderWidth="1px" borderRadius="md" p={4}>
                   <Stack gap={3}>
                     <HStack justify="space-between">
                       <Badge variant="subtle">Step {index + 1}</Badge>

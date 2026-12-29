@@ -42,6 +42,19 @@ describe('menu de Google Meu Negócio', () => {
       '/google-meu-negocio/posts',
     ])
   })
+
+  it('esconde Posts da navegação e usa a logo do Google', () => {
+    const visible = visibleMenuItems(MENU_ITEMS)
+    const item = visible.find((entry) => entry.href === '/google-meu-negocio')
+    expect(item?.links?.map((link) => link.href)).toEqual([
+      '/google-meu-negocio',
+      '/google-meu-negocio/relatorios',
+      '/google-meu-negocio/avaliacoes',
+    ])
+    expect(item?.icon.name || item?.icon.displayName).toMatch(/Google/i)
+    expect(isHiddenMenuHref('/google-meu-negocio/posts')).toBe(true)
+    expect(isHiddenMenuHref('/google-meu-negocio')).toBe(false)
+  })
 })
 
 describe('menu de Clientes', () => {

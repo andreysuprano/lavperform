@@ -120,6 +120,7 @@ function EditCompanyAvatarForm({ company, onClose, onSuccess }: Props) {
             opacity: 0.8,
             cursor: 'pointer',
           }}
+          bg="bg.panel"
           borderWidth={1}
           gap={2}
           p={2}

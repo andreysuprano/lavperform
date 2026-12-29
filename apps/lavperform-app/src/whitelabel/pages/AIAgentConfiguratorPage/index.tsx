@@ -414,7 +414,7 @@ function AIAgentConfiguratorPageBase() {
               Salvar sem conversar
             </Button>
           </Flex>
-          <Flex align="center" borderWidth="1px" borderColor="border.muted" borderRadius="full" pl={5} pr={2} py={1}>
+          <Flex align="center" bg="bg.panel" borderWidth="1px" borderColor="border.muted" borderRadius="full" pl={5} pr={2} py={1}>
             <Input
               value={text}
               placeholder="Escreva uma mensagem..."
@@ -506,7 +506,7 @@ function MessageBlocks({
           return <SafeMarkdown key={`${messageId}-md-${index}`} source={block.content} />
         }
         return (
-          <Box key={`${messageId}-proposal`} borderWidth="1px" borderColor="border.muted" borderRadius="xl" p={4}>
+          <Box bg="bg.panel" key={`${messageId}-proposal`} borderWidth="1px" borderColor="border.muted" borderRadius="xl" p={4}>
             <SafeMarkdown source={block.behavior} />
             <Stack gap={3} mt={3}>
               {block.changes?.map((change, changeIndex) => (
