@@ -100,6 +100,7 @@ describe('sidebar no formato do Figma', () => {
     expect(labels).toEqual([
       'Dashboard',
       'Tráfego',
+      'Google Meu Negócio',
       'Fidelização e Recorrência',
       'Clientes',
       'Canais de Comunicação',

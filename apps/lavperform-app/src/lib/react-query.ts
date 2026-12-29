@@ -167,6 +167,8 @@ export const queryKeys = {
       ['company', 'scheduled-posts', companyId, from, to] as const,
     googleProfile: (companyId: string) =>
       ['company', 'google-profile', companyId] as const,
+    googleMeuNegocio: (companyId: string) =>
+      ['company', 'google-meu-negocio', companyId] as const,
   },
 
   subscription: {

@@ -1,0 +1,119 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { Provider } from '@/components'
+
+import { GoogleReviewsPage } from './index'
+
+const status = vi.hoisted(() => ({
+  data: {
+    configured: true,
+    connected: true,
+    needsAttention: false,
+    connections: [
+      { id: 'conn-1', email: 'loja@google.com', status: 'active' },
+    ],
+    selection: {
+      connectionId: 'conn-1' as string | null,
+      locationId: 'loc-1' as string | null,
+      adsCustomerId: '123' as string | null,
+    },
+  },
+}))
+
+const reviews = vi.hoisted(() => ({
+  data: [] as Array<{
+    reviewId: string
+    reviewerName: string | null
+    starRating: string | null
+    comment: string | null
+    replyComment: string | null
+  }>,
+}))
+
+const reply = vi.hoisted(() => vi.fn())
+const removeReply = vi.hoisted(() => vi.fn())
+
+vi.mock('@/context/AuthContext', () => ({
+  useAuth: () => ({ selectedCompany: { id: 'company-1' } }),
+}))
+
+vi.mock('@/hooks/queries/useGoogleMeuNegocio', () => ({
+  useGoogleMeuNegocioStatus: () => ({ data: status.data, isLoading: false }),
+  useGoogleReviews: () => ({ data: { reviews: reviews.data }, isLoading: false }),
+  useReplyGoogleReview: () => ({ mutateAsync: reply, isPending: false }),
+  useDeleteGoogleReply: () => ({ mutateAsync: removeReply, isPending: false }),
+}))
+
+function renderPage() {
+  return render(
+    <Provider>
+      <MemoryRouter>
+        <GoogleReviewsPage />
+      </MemoryRouter>
+    </Provider>
+  )
+}
+
+describe('Avaliações Google Meu Negócio', () => {
+  afterEach(() => {
+    cleanup()
+    reply.mockReset()
+    removeReply.mockReset()
+    reviews.data = []
+    status.data.selection.locationId = 'loc-1'
+    status.data.connected = true
+  })
+
+  it('pede o perfil quando a localização ainda não foi escolhida', () => {
+    status.data.selection.locationId = null
+    renderPage()
+    expect(
+      screen.getByText('Selecione o perfil do Google em Conexão')
+    ).toBeInTheDocument()
+  })
+
+  it('responde uma avaliação', async () => {
+    reviews.data = [
+      {
+        reviewId: 'r1',
+        reviewerName: 'Ana',
+        starRating: 'FIVE',
+        comment: 'Ótimo',
+        replyComment: null,
+      },
+    ]
+    reply.mockResolvedValue({})
+    renderPage()
+    fireEvent.change(screen.getByPlaceholderText('Escreva uma resposta'), {
+      target: { value: 'Obrigado' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Responder' }))
+    expect(reply).toHaveBeenCalledWith({ reviewId: 'r1', comment: 'Obrigado' })
+  })
+
+  it('mantém o texto quando a resposta falha', async () => {
+    reviews.data = [
+      {
+        reviewId: 'r1',
+        reviewerName: 'Ana',
+        starRating: 'FIVE',
+        comment: 'Ótimo',
+        replyComment: null,
+      },
+    ]
+    reply.mockRejectedValue(new Error('Google recusou a resposta'))
+    renderPage()
+    fireEvent.change(screen.getByPlaceholderText('Escreva uma resposta'), {
+      target: { value: 'Obrigado' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Responder' }))
+    expect(
+      await screen.findByText('Google recusou a resposta')
+    ).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Escreva uma resposta')).toHaveValue(
+      'Obrigado'
+    )
+  })
+})

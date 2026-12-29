@@ -59,6 +59,7 @@ import { CompanyApiKeysModule } from './api-keys/company-api-keys.module';
 import { TrafficModule } from './traffic/traffic.module';
 import { SocialPostsModule } from './social-posts/social-posts.module';
 import { SocialPublishingModule } from './social-publishing/social-publishing.module';
+import { GoogleMeuNegocioModule } from './google-meu-negocio/google-meu-negocio.module';
 
 @Module({
   imports: [
@@ -126,6 +127,7 @@ import { SocialPublishingModule } from './social-publishing/social-publishing.mo
     TrafficModule,
     SocialPostsModule,
     SocialPublishingModule,
+    GoogleMeuNegocioModule,
     PublicApiOrderWorkerModule,
     CompanyApiKeysModule,
     ...(process.env.ENVIRONMENT === 'production'

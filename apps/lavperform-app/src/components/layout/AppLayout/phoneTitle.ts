@@ -27,6 +27,7 @@ export function phoneTitle(pathname: string): string {
   if (pathname.startsWith('/channels')) return 'Canais de Comunicação'
   if (pathname.startsWith('/integrations')) return 'Integrações'
   if (pathname.startsWith('/trafego')) return 'Tráfego'
+  if (pathname.startsWith('/google-meu-negocio')) return 'Google Meu Negócio'
   if (pathname.startsWith('/academy')) return 'Academy'
   if (pathname.startsWith('/whitelabel/ai-agent')) return 'Agente de IA'
   if (pathname.startsWith('/whitelabel/weather')) return 'Clima e Tempo'

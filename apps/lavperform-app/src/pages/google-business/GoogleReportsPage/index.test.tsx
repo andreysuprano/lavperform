@@ -1,0 +1,151 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { Provider } from '@/components'
+
+import { GoogleReportsPage } from './index'
+
+const status = vi.hoisted(() => ({
+  data: {
+    configured: true,
+    connected: false,
+    needsAttention: false,
+    connections: [] as Array<{ id: string; email: string; status: string }>,
+    selection: {
+      connectionId: null as string | null,
+      locationId: null as string | null,
+      adsCustomerId: null as string | null,
+    },
+  },
+}))
+
+const reports = vi.hoisted(() => ({
+  profile: null as { data: Record<string, number> } | null,
+  ads: null as {
+    campaigns: Array<{
+      id: string
+      name: string
+      impressions: number
+      clicks: number
+      costMicros: number
+      conversions: number
+    }>
+  } | null,
+}))
+
+const loadProfile = vi.hoisted(() => vi.fn())
+const loadAds = vi.hoisted(() => vi.fn())
+
+vi.mock('@/context/AuthContext', () => ({
+  useAuth: () => ({ selectedCompany: { id: 'company-1' } }),
+}))
+
+vi.mock('@/hooks/queries/useGoogleMeuNegocio', () => ({
+  useGoogleMeuNegocioStatus: () => ({ data: status.data, isLoading: false }),
+  useGoogleBusinessProfileReport: () => ({
+    data: reports.profile,
+    isFetching: false,
+    refetch: loadProfile,
+  }),
+  useGoogleAdsReport: () => ({
+    data: reports.ads,
+    isFetching: false,
+    refetch: loadAds,
+  }),
+}))
+
+function renderPage() {
+  return render(
+    <Provider>
+      <MemoryRouter>
+        <GoogleReportsPage />
+      </MemoryRouter>
+    </Provider>
+  )
+}
+
+describe('Relatórios Google Meu Negócio', () => {
+  afterEach(() => {
+    cleanup()
+    loadProfile.mockReset()
+    loadAds.mockReset()
+    reports.profile = null
+    reports.ads = null
+  })
+
+  it('pede conexão quando a loja ainda não ligou o Google', () => {
+    status.data = {
+      ...status.data,
+      connected: false,
+      selection: {
+        connectionId: null,
+        locationId: null,
+        adsCustomerId: null,
+      },
+    }
+    renderPage()
+    expect(screen.getByText('Conecte o Google em Conexão')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Conexão' })).toHaveAttribute(
+      'href',
+      '/google-meu-negocio'
+    )
+  })
+
+  it('mostra métricas do perfil e campanhas Ads', async () => {
+    status.data = {
+      configured: true,
+      connected: true,
+      needsAttention: false,
+      connections: [
+        { id: 'conn-1', email: 'loja@google.com', status: 'active' },
+      ],
+      selection: {
+        connectionId: 'conn-1',
+        locationId: 'loc-1',
+        adsCustomerId: '123',
+      },
+    }
+    reports.profile = { data: { BUSINESS_IMPRESSIONS_DESKTOP_MAPS: 10 } }
+    reports.ads = {
+      campaigns: [
+        {
+          id: 'c1',
+          name: 'Lavanderia',
+          impressions: 100,
+          clicks: 4,
+          costMicros: 2500000,
+          conversions: 1,
+        },
+      ],
+    }
+    loadProfile.mockResolvedValue({})
+    loadAds.mockResolvedValue({})
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Atualizar' }))
+    expect(await screen.findByText('Lavanderia')).toBeInTheDocument()
+    expect(screen.getByText('2.50')).toBeInTheDocument()
+    expect(screen.getByText('10')).toBeInTheDocument()
+  })
+
+  it('pede a conta Ads sem bloquear o relatório do perfil', () => {
+    status.data = {
+      configured: true,
+      connected: true,
+      needsAttention: false,
+      connections: [
+        { id: 'conn-1', email: 'loja@google.com', status: 'active' },
+      ],
+      selection: {
+        connectionId: 'conn-1',
+        locationId: 'loc-1',
+        adsCustomerId: null,
+      },
+    }
+    renderPage()
+    expect(
+      screen.getByText('Selecione a conta do Google Ads em Conexão')
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Atualizar' })).toBeInTheDocument()
+  })
+})

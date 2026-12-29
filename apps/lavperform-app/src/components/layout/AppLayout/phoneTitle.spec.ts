@@ -6,6 +6,8 @@ describe('títulos e abas do celular', () => {
   it('mantém o rótulo Tráfego e os nomes das abas do Figma', () => {
     expect(phoneTitle('/trafego')).toBe('Tráfego')
     expect(phoneTitle('/trafego/pixel')).toBe('Tráfego')
+    expect(phoneTitle('/google-meu-negocio')).toBe('Google Meu Negócio')
+    expect(phoneTitle('/google-meu-negocio/posts')).toBe('Google Meu Negócio')
     expect(phoneTitle('/social/generator')).toBe('Social Media')
     expect(phoneTitle('/social/calendario')).toBe('Calendário de posts')
     expect(phoneTitle('/social/google')).toBe('Google Meu Negócio')
