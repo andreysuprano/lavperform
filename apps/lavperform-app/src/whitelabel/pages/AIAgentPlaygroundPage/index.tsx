@@ -166,7 +166,7 @@ function AIAgentPlaygroundPageBase({ embedded = false }: { embedded?: boolean })
             void send()
           }}
         >
-          <Flex align="center" borderWidth="1px" borderColor="border.muted" borderRadius="full" pl={5} pr={2} py={1}>
+          <Flex align="center" bg="bg.panel" borderWidth="1px" borderColor="border.muted" borderRadius="full" pl={5} pr={2} py={1}>
             <Input
               value={text}
               placeholder="Escreva uma mensagem..."

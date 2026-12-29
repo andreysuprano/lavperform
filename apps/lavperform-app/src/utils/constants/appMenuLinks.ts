@@ -25,6 +25,7 @@ import {
   LuUserRound,
   LuWallet,
 } from 'react-icons/lu'
+import { FcGoogle } from 'react-icons/fc'
 import { MdOutlineContactPage } from 'react-icons/md'
 import {
   PiBuildings,
@@ -41,7 +42,7 @@ import {
 } from 'react-icons/ri'
 
 // Hotfix: o item continua em MENU_ITEMS. Só sai da navegação até voltar a ser exibido.
-export const HIDDEN_MENU_HREFS = new Set(['/social'])
+export const HIDDEN_MENU_HREFS = new Set(['/social', '/google-meu-negocio/posts'])
 
 export function isHiddenMenuHref(href: string) {
   for (const hidden of HIDDEN_MENU_HREFS) {
@@ -50,10 +51,18 @@ export function isHiddenMenuHref(href: string) {
   return false
 }
 
-export function visibleMenuItems<T extends { href: string }>(
-  items: readonly T[]
-) {
-  return items.filter((item) => !isHiddenMenuHref(item.href))
+export function visibleMenuItems<
+  T extends { href: string; links?: Array<{ href: string }> },
+>(items: readonly T[]) {
+  return items
+    .filter((item) => !isHiddenMenuHref(item.href))
+    .map((item) => {
+      if (!item.links) return item
+      return {
+        ...item,
+        links: item.links.filter((link) => !isHiddenMenuHref(link.href)),
+      }
+    })
 }
 
 // Dados do menu definidos fora do componente para evitar recriação
@@ -91,7 +100,7 @@ export const MENU_ITEMS = [
   },
   {
     label: 'Google Meu Negócio',
-    icon: LuMapPin,
+    icon: FcGoogle,
     href: '/google-meu-negocio',
     isNew: true,
     links: [

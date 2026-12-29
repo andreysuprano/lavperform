@@ -175,6 +175,7 @@ export function ScheduleComposer({
           <Flex gap={2}>
             <Flex
               align="center"
+              bg="bg.panel"
               borderColor="border"
               borderRadius="lg"
               borderWidth="1px"
@@ -196,6 +197,7 @@ export function ScheduleComposer({
             </Flex>
             <Flex
               align="center"
+              bg="bg.panel"
               borderColor="border"
               borderRadius="lg"
               borderWidth="1px"
@@ -257,6 +259,7 @@ export function ScheduleComposer({
             return (
               <Flex
                 align="center"
+                bg="bg.panel"
                 borderColor="border"
                 borderRadius="lg"
                 borderWidth="1px"

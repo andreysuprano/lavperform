@@ -196,6 +196,7 @@ export function CriterionEditor({
 
   return (
     <Stack
+      bg="bg.panel"
       borderWidth="1px"
       borderRadius="md"
       gap={3}

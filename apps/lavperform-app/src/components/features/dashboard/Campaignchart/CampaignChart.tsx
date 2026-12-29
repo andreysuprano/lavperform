@@ -240,6 +240,7 @@ export function CampaignChart({
             </RechartsFrame>
 
             <Box
+              bg="bg.panel"
               borderColor="border.muted"
               borderRadius="md"
               borderWidth="1px"

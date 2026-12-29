@@ -188,6 +188,7 @@ function BrandingFormBase({ data, onChange }: Props) {
                     {watch('logo') && typeof watch('logo') === 'string' && (
                       <Box
                         alignItems="center"
+                        bg="bg.panel"
                         borderColor="border.muted"
                         borderRadius="lg"
                         borderWidth="1px"
@@ -237,6 +238,7 @@ function BrandingFormBase({ data, onChange }: Props) {
                         cursor: 'pointer',
                       }}
                       alignItems="center"
+                      bg="bg.panel"
                       borderColor="bg.inverted"
                       borderRadius="lg"
                       borderStyle="dashed"

@@ -134,6 +134,7 @@ function SetupLinkRow({ link }: { link: SetupLink }) {
       _hover={{ bg: 'bg.muted' }}
       align="center"
       asChild
+      bg="bg.panel"
       borderRadius="lg"
       borderWidth="1px"
       gap={3}

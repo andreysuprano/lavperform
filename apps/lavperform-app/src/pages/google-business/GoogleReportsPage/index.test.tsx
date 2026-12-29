@@ -21,7 +21,7 @@ const status = vi.hoisted(() => ({
 }))
 
 const reports = vi.hoisted(() => ({
-  profile: null as { data: Record<string, number> } | null,
+  profile: null as { data: Record<string, unknown> } | null,
   ads: null as {
     campaigns: Array<{
       id: string
@@ -106,7 +106,38 @@ describe('Relatórios Google Meu Negócio', () => {
         adsCustomerId: '123',
       },
     }
-    reports.profile = { data: { BUSINESS_IMPRESSIONS_DESKTOP_MAPS: 10 } }
+    reports.profile = {
+      data: {
+        multiDailyMetricTimeSeries: [
+          {
+            dailyMetricTimeSeries: [
+              {
+                dailyMetric: 'BUSINESS_IMPRESSIONS_DESKTOP_MAPS',
+                timeSeries: {
+                  datedValues: [
+                    {
+                      date: { year: 2026, month: 11, day: 29 },
+                      value: '10',
+                    },
+                  ],
+                },
+              },
+              {
+                dailyMetric: 'CALL_CLICKS',
+                timeSeries: {
+                  datedValues: [
+                    {
+                      date: { year: 2026, month: 11, day: 29 },
+                      value: '2',
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        ],
+      },
+    }
     reports.ads = {
       campaigns: [
         {
@@ -125,7 +156,11 @@ describe('Relatórios Google Meu Negócio', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Atualizar' }))
     expect(await screen.findByText('Lavanderia')).toBeInTheDocument()
     expect(screen.getByText('2.50')).toBeInTheDocument()
-    expect(screen.getByText('10')).toBeInTheDocument()
+    expect(screen.getAllByText('Impressões').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('10').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Ligações').length).toBeGreaterThan(0)
+    expect(screen.getByText('2')).toBeInTheDocument()
+    expect(screen.queryByText(/multiDailyMetricTimeSeries/)).not.toBeInTheDocument()
   })
 
   it('pede a conta Ads sem bloquear o relatório do perfil', () => {

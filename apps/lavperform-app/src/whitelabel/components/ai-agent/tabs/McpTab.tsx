@@ -357,6 +357,7 @@ function McpServerRow({ agentId, server, onEdit }: McpServerRowProps) {
     <HStack
       justify="space-between"
       align="center"
+      bg="bg.panel"
       borderWidth="1px"
       borderRadius="md"
       p={3}

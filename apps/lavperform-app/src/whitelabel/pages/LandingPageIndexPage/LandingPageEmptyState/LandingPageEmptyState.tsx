@@ -11,6 +11,7 @@ function LandingPageEmptyStateBase() {
     <Flex gap={8} alignItems="center" direction={{ base: 'column', md: 'row' }}>
       <Box flex={1} w="full">
         <Box
+          bg="bg.panel"
           borderWidth="1px"
           borderColor="border.default"
           borderRadius="xl"

@@ -420,7 +420,7 @@ function PromptSheetChatBase({
             ) : null}
 
             {proposal && onAcceptProposal ? (
-              <Box borderWidth="1px" borderRadius="md" p={4}>
+              <Box bg="bg.panel" borderWidth="1px" borderRadius="md" p={4}>
                 <Stack gap={3}>
                   <Text fontWeight="semibold" fontSize="sm">
                     Proposta de correção

@@ -26,6 +26,7 @@ const reviews = vi.hoisted(() => ({
   data: [] as Array<{
     reviewId: string
     reviewerName: string | null
+    reviewerPhotoUrl: string | null
     starRating: string | null
     comment: string | null
     replyComment: string | null
@@ -79,6 +80,7 @@ describe('Avaliações Google Meu Negócio', () => {
       {
         reviewId: 'r1',
         reviewerName: 'Ana',
+        reviewerPhotoUrl: null,
         starRating: 'FIVE',
         comment: 'Ótimo',
         replyComment: null,
@@ -98,6 +100,7 @@ describe('Avaliações Google Meu Negócio', () => {
       {
         reviewId: 'r1',
         reviewerName: 'Ana',
+        reviewerPhotoUrl: null,
         starRating: 'FIVE',
         comment: 'Ótimo',
         replyComment: null,
@@ -115,5 +118,23 @@ describe('Avaliações Google Meu Negócio', () => {
     expect(screen.getByPlaceholderText('Escreva uma resposta')).toHaveValue(
       'Obrigado'
     )
+  })
+
+  it('mostra a inicial e as estrelas no lugar da nota em inglês', () => {
+    reviews.data = [
+      {
+        reviewId: 'r1',
+        reviewerName: 'Ana',
+        reviewerPhotoUrl: null,
+        starRating: 'FIVE',
+        comment: 'Ótimo',
+        replyComment: null,
+      },
+    ]
+    renderPage()
+    expect(screen.getByText('Ana')).toBeInTheDocument()
+    expect(screen.getByText('A')).toBeInTheDocument()
+    expect(screen.getByLabelText('5 estrelas')).toBeInTheDocument()
+    expect(screen.queryByText(/FIVE/)).not.toBeInTheDocument()
   })
 })

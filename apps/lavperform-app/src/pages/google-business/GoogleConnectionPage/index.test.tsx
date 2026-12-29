@@ -49,4 +49,15 @@ describe('Conexão Google Meu Negócio', () => {
       screen.getByRole('button', { name: 'Conectar conta Google' })
     ).toBeInTheDocument()
   })
+
+  it('limita a largura do conteúdo em tela grande', () => {
+    render(
+      <Provider>
+        <MemoryRouter>
+          <GoogleConnectionPage />
+        </MemoryRouter>
+      </Provider>
+    )
+    expect(screen.getByTestId('google-page')).toHaveStyle({ maxWidth: '720px' })
+  })
 })

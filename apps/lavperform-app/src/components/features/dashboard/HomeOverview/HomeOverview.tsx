@@ -9,6 +9,7 @@ import { getHomeVariant } from '@/utils/dashboard/homeOverview'
 import { HomeBaseView } from './HomeBaseView'
 import { HomeContactsView } from './HomeContactsView'
 import { HomeEmptyView } from './HomeEmptyView'
+import { HomeGoogleCard } from './HomeGoogleCard'
 
 /** Início: lê a base da loja e escolhe a versão (base, contatos ou vazia). */
 function HomeOverviewBase() {
@@ -54,32 +55,32 @@ function HomeOverviewBase() {
 
   const variant = getHomeVariant(data)
 
-  if (variant === 'base') {
-    return (
+  const view =
+    variant === 'base' ? (
       <HomeBaseView
         data={data}
         storeLogo={storeLogo}
         storeName={storeName}
       />
-    )
-  }
-
-  if (variant === 'contacts') {
-    return (
+    ) : variant === 'contacts' ? (
       <HomeContactsView
         companyId={selectedCompany?.id}
         data={data}
         storeLogo={storeLogo}
         storeName={storeName}
       />
+    ) : (
+      <HomeEmptyView
+        storeLogo={storeLogo}
+        storeName={storeName}
+      />
     )
-  }
 
   return (
-    <HomeEmptyView
-      storeLogo={storeLogo}
-      storeName={storeName}
-    />
+    <Stack gap={6}>
+      {view}
+      <HomeGoogleCard />
+    </Stack>
   )
 }
 

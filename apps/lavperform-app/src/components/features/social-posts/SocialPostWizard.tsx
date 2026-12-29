@@ -585,6 +585,7 @@ export function SocialPostWizard({
                   gap={4}
                 >
                   <Box
+                    bg="bg.panel"
                     borderColor={tokens.border}
                     borderRadius="12px"
                     borderWidth="1px"

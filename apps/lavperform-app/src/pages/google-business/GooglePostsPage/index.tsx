@@ -22,6 +22,7 @@ import {
 import type { GoogleCreatePostBody } from '@/services/googleMeuNegocio.service'
 
 import { GoogleAreaGate, googleErrorMessage } from '../googleArea'
+import { GooglePageShell } from '../GooglePageShell'
 
 function dateParts(value: string) {
   const [year, month, day] = value.split('-').map(Number)
@@ -103,11 +104,13 @@ export function GooglePostsPage() {
       icon={<LuMegaphone />}
       title="Posts"
     >
+      <GooglePageShell>
       {gate ?? (
         <Stack gap={4}>
           {error ? <Text color="red.600">{error}</Text> : null}
           <Stack
             as="form"
+            bg="bg.panel"
             borderColor="border"
             borderRadius="xl"
             borderWidth="1px"
@@ -212,6 +215,7 @@ export function GooglePostsPage() {
           </Stack>
           {(posts.data ?? []).map((post) => (
             <Box
+              bg="bg.panel"
               borderColor="border"
               borderRadius="xl"
               borderWidth="1px"
@@ -244,6 +248,7 @@ export function GooglePostsPage() {
           ))}
         </Stack>
       )}
+      </GooglePageShell>
     </AppContentLayout>
   )
 }

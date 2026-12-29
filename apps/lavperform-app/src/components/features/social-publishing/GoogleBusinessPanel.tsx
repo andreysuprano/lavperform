@@ -16,6 +16,7 @@ export function GoogleBusinessPanel({
   if (!data.connected || !data.profile) {
     return (
       <Box
+        bg="bg.panel"
         borderColor="border"
         borderRadius="xl"
         borderWidth="1px"
@@ -123,6 +124,7 @@ export function GoogleBusinessPanel({
       >
         {profile.insights.map((item) => (
           <Box
+            bg="bg.panel"
             borderColor="border"
             borderRadius="xl"
             borderWidth="1px"
@@ -153,6 +155,7 @@ export function GoogleBusinessPanel({
         ))}
       </SimpleGrid>
       <Box
+        bg="bg.panel"
         borderColor="border"
         borderRadius="xl"
         borderWidth="1px"
@@ -178,6 +181,7 @@ export function GoogleBusinessPanel({
         </Stack>
       </Box>
       <Box
+        bg="bg.panel"
         borderColor="border"
         borderRadius="xl"
         borderWidth="1px"

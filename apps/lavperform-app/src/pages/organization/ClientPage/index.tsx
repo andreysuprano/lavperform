@@ -214,6 +214,7 @@ function ClientPage({ isPreview = false }: { isPreview?: boolean }) {
               >
                 {sortedOpeningHours.map((item) => (
                   <Box
+                    bg="bg.panel"
                     borderWidth={1}
                     key={item.id}
                     p={4}

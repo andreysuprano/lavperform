@@ -249,6 +249,7 @@ export function CreateModuleForm({ courseId }: CreateModuleFormProps) {
             <Stack gap={4}>
               {lessonFields.map((field, lessonIndex) => (
                 <Stack
+                  bg="bg.panel"
                   borderColor="gray.200"
                   borderRadius="md"
                   borderWidth="1px"

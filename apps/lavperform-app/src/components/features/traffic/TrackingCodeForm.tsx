@@ -215,6 +215,7 @@ function TrackingCodeForm({
             )}
           </Field.Root>
           <Box
+            bg="bg.panel"
             borderRadius="md"
             borderWidth="1px"
             p={3}
