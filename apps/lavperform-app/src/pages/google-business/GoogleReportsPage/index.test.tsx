@@ -32,10 +32,14 @@ const reports = vi.hoisted(() => ({
       conversions: number
     }>
   } | null,
+  keywords: null as {
+    keywords: Array<{ keyword: string; value: number; threshold: number | null }>
+  } | null,
 }))
 
 const loadProfile = vi.hoisted(() => vi.fn())
 const loadAds = vi.hoisted(() => vi.fn())
+const loadKeywords = vi.hoisted(() => vi.fn())
 
 vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ selectedCompany: { id: 'company-1' } }),
@@ -52,6 +56,11 @@ vi.mock('@/hooks/queries/useGoogleMeuNegocio', () => ({
     data: reports.ads,
     isFetching: false,
     refetch: loadAds,
+  }),
+  useGoogleSearchKeywords: () => ({
+    data: reports.keywords,
+    isFetching: false,
+    refetch: loadKeywords,
   }),
 }))
 
@@ -70,8 +79,10 @@ describe('Relatórios Google Meu Negócio', () => {
     cleanup()
     loadProfile.mockReset()
     loadAds.mockReset()
+    loadKeywords.mockReset()
     reports.profile = null
     reports.ads = null
+    reports.keywords = null
   })
 
   it('pede conexão quando a loja ainda não ligou o Google', () => {
@@ -150,8 +161,12 @@ describe('Relatórios Google Meu Negócio', () => {
         },
       ],
     }
+    reports.keywords = {
+      keywords: [{ keyword: 'lavanderia perto', value: 18, threshold: null }],
+    }
     loadProfile.mockResolvedValue({})
     loadAds.mockResolvedValue({})
+    loadKeywords.mockResolvedValue({})
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Atualizar' }))
     expect(await screen.findByText('Lavanderia')).toBeInTheDocument()
@@ -160,6 +175,8 @@ describe('Relatórios Google Meu Negócio', () => {
     expect(screen.getAllByText('10').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Ligações').length).toBeGreaterThan(0)
     expect(screen.getByText('2')).toBeInTheDocument()
+    expect(screen.getByText('Mensagens')).toBeInTheDocument()
+    expect(screen.getByText('lavanderia perto')).toBeInTheDocument()
     expect(screen.queryByText(/multiDailyMetricTimeSeries/)).not.toBeInTheDocument()
   })
 

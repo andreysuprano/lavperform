@@ -7,6 +7,7 @@ export type GoogleProfileTotals = {
   calls: number
   directions: number
   website: number
+  messages: number
 }
 
 export type GoogleProfilePoint = {
@@ -17,6 +18,7 @@ export type GoogleProfilePoint = {
   calls: number
   directions: number
   website: number
+  messages: number
 }
 
 export type GoogleProfileReportView = {
@@ -43,6 +45,7 @@ const EMPTY_TOTALS: GoogleProfileTotals = {
   calls: 0,
   directions: 0,
   website: 0,
+  messages: 0,
 }
 
 function asNumber(value: string | number | undefined) {
@@ -84,6 +87,7 @@ function addMetric(totals: GoogleProfileTotals, metric: string, value: number) {
   if (metric === 'CALL_CLICKS') totals.calls += value
   if (metric === 'BUSINESS_DIRECTION_REQUESTS') totals.directions += value
   if (metric === 'WEBSITE_CLICKS') totals.website += value
+  if (metric === 'MESSAGING_CLICKS') totals.messages += value
 }
 
 export function parseGoogleProfileReport(data: unknown): GoogleProfileReportView {
@@ -105,6 +109,7 @@ export function parseGoogleProfileReport(data: unknown): GoogleProfileReportView
         calls: 0,
         directions: 0,
         website: 0,
+        messages: 0,
       }
       if (metric.includes('IMPRESSIONS')) current.impressions += value
       if (metric.includes('MAPS')) current.maps += value
@@ -112,6 +117,7 @@ export function parseGoogleProfileReport(data: unknown): GoogleProfileReportView
       if (metric === 'CALL_CLICKS') current.calls += value
       if (metric === 'BUSINESS_DIRECTION_REQUESTS') current.directions += value
       if (metric === 'WEBSITE_CLICKS') current.website += value
+      if (metric === 'MESSAGING_CLICKS') current.messages += value
       byDate.set(key, current)
     }
   }

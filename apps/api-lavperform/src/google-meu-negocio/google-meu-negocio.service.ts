@@ -190,12 +190,42 @@ export class GoogleMeuNegocioService {
     return this.gmb.request(apiKey, 'GET', `/v1/reports/google-ads?${query}`);
   }
 
-  async listReviews(userId: string, companyId: string) {
+  async listReviews(userId: string, companyId: string, refresh = false) {
     const { row, apiKey } = await this.requireSelection(companyId);
+    const reviews: unknown[] = [];
+    let pageToken: string | undefined;
+    do {
+      const query = new URLSearchParams();
+      if (pageToken) query.set('pageToken', pageToken);
+      if (refresh) query.set('refresh', 'true');
+      const suffix = query.toString() ? `?${query}` : '';
+      const page = await this.gmb.request<{
+        reviews?: unknown[];
+        nextPageToken?: string;
+      }>(apiKey, 'GET', `/v1/locations/${row.locationId}/reviews${suffix}`);
+      reviews.push(...(page.reviews ?? []));
+      pageToken = refresh ? page.nextPageToken : undefined;
+    } while (pageToken);
+    return { reviews };
+  }
+
+  async searchKeywords(
+    userId: string,
+    companyId: string,
+    startMonth: string,
+    endMonth: string,
+  ) {
+    const { row, apiKey } = await this.requireSelection(companyId);
+    const query = new URLSearchParams({
+      connectionId: row.connectionId as string,
+      locationId: row.locationId as string,
+      startMonth,
+      endMonth,
+    });
     return this.gmb.request(
       apiKey,
       'GET',
-      `/v1/locations/${row.locationId}/reviews`,
+      `/v1/reports/search-keywords?${query}`,
     );
   }
 

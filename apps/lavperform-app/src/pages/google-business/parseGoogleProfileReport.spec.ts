@@ -49,6 +49,14 @@ const sample = {
             ],
           },
         },
+        {
+          dailyMetric: 'MESSAGING_CLICKS',
+          timeSeries: {
+            datedValues: [
+              { date: { year: 2026, month: 11, day: 30 }, value: '2' },
+            ],
+          },
+        },
       ],
     },
   ],
@@ -64,6 +72,7 @@ describe('parseGoogleProfileReport', () => {
     expect(parsed.totals.calls).toBe(1)
     expect(parsed.totals.directions).toBe(5)
     expect(parsed.totals.website).toBe(7)
+    expect(parsed.totals.messages).toBe(2)
     expect(parsed.series).toEqual([
       {
         date: '29/11',
@@ -73,6 +82,7 @@ describe('parseGoogleProfileReport', () => {
         calls: 1,
         directions: 5,
         website: 0,
+        messages: 0,
       },
       {
         date: '30/11',
@@ -82,6 +92,7 @@ describe('parseGoogleProfileReport', () => {
         calls: 0,
         directions: 0,
         website: 7,
+        messages: 2,
       },
     ])
   })

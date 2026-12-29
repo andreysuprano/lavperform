@@ -30,6 +30,7 @@ const reviews = vi.hoisted(() => ({
     starRating: string | null
     comment: string | null
     replyComment: string | null
+    needsHuman?: boolean
   }>,
 }))
 
@@ -40,11 +41,21 @@ vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ selectedCompany: { id: 'company-1' } }),
 }))
 
+const agent = vi.hoisted(() => ({
+  data: { enabled: false, tone: '', enabledAt: null as string | null },
+}))
+const saveAgent = vi.hoisted(() => vi.fn())
+
 vi.mock('@/hooks/queries/useGoogleMeuNegocio', () => ({
   useGoogleMeuNegocioStatus: () => ({ data: status.data, isLoading: false }),
   useGoogleReviews: () => ({ data: { reviews: reviews.data }, isLoading: false }),
   useReplyGoogleReview: () => ({ mutateAsync: reply, isPending: false }),
   useDeleteGoogleReply: () => ({ mutateAsync: removeReply, isPending: false }),
+  useGoogleReviewAgent: () => ({ data: agent.data, isLoading: false }),
+  useSaveGoogleReviewAgent: () => ({
+    mutateAsync: saveAgent,
+    isPending: false,
+  }),
 }))
 
 function renderPage() {
@@ -65,6 +76,8 @@ describe('Avaliações Google Meu Negócio', () => {
     reviews.data = []
     status.data.selection.locationId = 'loc-1'
     status.data.connected = true
+    agent.data = { enabled: false, tone: '', enabledAt: null }
+    saveAgent.mockReset()
   })
 
   it('pede o perfil quando a localização ainda não foi escolhida', () => {
@@ -136,5 +149,35 @@ describe('Avaliações Google Meu Negócio', () => {
     expect(screen.getByText('A')).toBeInTheDocument()
     expect(screen.getByLabelText('5 estrelas')).toBeInTheDocument()
     expect(screen.queryByText(/FIVE/)).not.toBeInTheDocument()
+  })
+
+  it('mostra a configuração do agente e a fila de avaliações ruins', () => {
+    reviews.data = [
+      {
+        reviewId: 'r1',
+        reviewerName: 'Ana',
+        reviewerPhotoUrl: null,
+        starRating: 'TWO',
+        comment: 'Demorou',
+        replyComment: null,
+        needsHuman: true,
+      },
+      {
+        reviewId: 'r2',
+        reviewerName: 'Bia',
+        reviewerPhotoUrl: null,
+        starRating: 'FIVE',
+        comment: 'Ótimo',
+        replyComment: 'Obrigado',
+        needsHuman: false,
+      },
+    ]
+    renderPage()
+    expect(
+      screen.getByText('Responder avaliações automaticamente')
+    ).toBeInTheDocument()
+    expect(screen.getByText('Precisam da sua resposta')).toBeInTheDocument()
+    expect(screen.getByText('Demorou')).toBeInTheDocument()
+    expect(screen.getByText('Ótimo')).toBeInTheDocument()
   })
 })

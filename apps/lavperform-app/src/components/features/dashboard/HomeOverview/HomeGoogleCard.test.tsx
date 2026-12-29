@@ -29,6 +29,17 @@ vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ selectedCompany: { id: 'company-1' } }),
 }))
 
+const reviews = vi.hoisted(() => ({
+  data: [] as Array<{
+    reviewId: string
+    reviewerName: string | null
+    reviewerPhotoUrl: string | null
+    starRating: string | null
+    comment: string | null
+    createTime: string | null
+  }>,
+}))
+
 vi.mock('@/hooks/queries/useGoogleMeuNegocio', () => ({
   useGoogleMeuNegocioStatus: () => ({
     data: status.data,
@@ -36,6 +47,10 @@ vi.mock('@/hooks/queries/useGoogleMeuNegocio', () => ({
   }),
   useGoogleBusinessProfileReport: () => ({
     data: report.data,
+    isFetching: false,
+  }),
+  useGoogleReviews: () => ({
+    data: { reviews: reviews.data },
     isFetching: false,
   }),
 }))
@@ -56,6 +71,7 @@ describe('HomeGoogleCard', () => {
     status.data.connected = false
     status.data.selection.locationId = null
     report.data = null
+    reviews.data = []
   })
 
   it('chama para conectar quando o Google ainda não está ligado', () => {
@@ -119,5 +135,35 @@ describe('HomeGoogleCard', () => {
     expect(screen.getByText('3')).toBeInTheDocument()
     expect(screen.getByText('4')).toBeInTheDocument()
     expect(screen.getByText('6')).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'Ver relatórios' })
+    ).toHaveAttribute('href', '/google-meu-negocio/relatorios')
+  })
+
+  it('mostra as avaliações da mais recente para a mais antiga', () => {
+    status.data.connected = true
+    status.data.selection.locationId = 'loc-1'
+    reviews.data = [
+      {
+        reviewId: 'old',
+        reviewerName: 'Ana',
+        reviewerPhotoUrl: null,
+        starRating: 'FOUR',
+        comment: 'Bom',
+        createTime: '2026-12-01T10:00:00.000Z',
+      },
+      {
+        reviewId: 'new',
+        reviewerName: 'Bia',
+        reviewerPhotoUrl: null,
+        starRating: 'FIVE',
+        comment: 'Excelente',
+        createTime: '2026-12-20T10:00:00.000Z',
+      },
+    ]
+    renderCard()
+    const comments = screen.getAllByText(/Bom|Excelente/)
+    expect(comments[0]).toHaveTextContent('Excelente')
+    expect(comments[1]).toHaveTextContent('Bom')
   })
 })

@@ -7,7 +7,7 @@ import {
   Text,
 } from '@chakra-ui/react'
 import { useEffect, useState } from 'react'
-import { LuPlug } from 'react-icons/lu'
+import { FcGoogle } from 'react-icons/fc'
 import { useSearchParams } from 'react-router-dom'
 
 import { AppContentLayout, LoadingState } from '@/components'
@@ -216,7 +216,7 @@ export function GoogleConnectionPage() {
 
   return (
     <AppContentLayout
-      icon={<LuPlug />}
+      icon={<FcGoogle />}
       title="Conexão"
     >
       <GooglePageShell>{body}</GooglePageShell>

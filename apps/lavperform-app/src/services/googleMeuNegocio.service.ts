@@ -31,6 +31,22 @@ export type GoogleReview = {
   starRating: string | null
   comment: string | null
   replyComment: string | null
+  createTime?: string | null
+  needsHuman?: boolean
+}
+
+export type GoogleReviewAgent = {
+  enabled: boolean
+  tone: string
+  enabledAt: string | null
+}
+
+export type GoogleSearchKeywords = {
+  keywords: Array<{
+    keyword: string
+    value: number
+    threshold: number | null
+  }>
 }
 
 export type GooglePost = {
@@ -120,6 +136,17 @@ export const googleMeuNegocioService = {
     client.get<GoogleAdsReport>(`${base(companyId)}/reports/google-ads`, {
       params: { startDate, endDate },
     }),
+  searchKeywords: (companyId: string, startMonth: string, endMonth: string) =>
+    client.get<GoogleSearchKeywords>(
+      `${base(companyId)}/reports/search-keywords`,
+      { params: { startMonth, endMonth } }
+    ),
+  reviewAgent: (companyId: string) =>
+    client.get<GoogleReviewAgent>(`${base(companyId)}/review-agent`),
+  saveReviewAgent: (
+    companyId: string,
+    body: { enabled: boolean; tone?: string }
+  ) => client.put<GoogleReviewAgent>(`${base(companyId)}/review-agent`, body),
   reviews: (companyId: string) =>
     client.get<{ reviews: GoogleReview[] }>(`${base(companyId)}/reviews`),
   replyReview: (companyId: string, reviewId: string, comment: string) =>

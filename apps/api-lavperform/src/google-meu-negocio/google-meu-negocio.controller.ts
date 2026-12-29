@@ -18,9 +18,12 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CompanyAccessGuard } from './company-access.guard';
 import {
   ReplyGoogleReviewDto,
+  SaveGoogleReviewAgentDto,
   SaveGoogleSelectionDto,
 } from './dto/google-meu-negocio.dto';
 import { GoogleMeuNegocioService } from './google-meu-negocio.service';
+import { needsHumanByStars } from './review-agent.rules';
+import { ReviewAgentService } from './review-agent.service';
 
 type AuthRequest = { user: { userId: string } };
 
@@ -29,7 +32,10 @@ type AuthRequest = { user: { userId: string } };
 @UseGuards(AuthGuard('jwt'), CompanyAccessGuard)
 @Controller('google-meu-negocio/companies/:companyId')
 export class GoogleMeuNegocioController {
-  constructor(private readonly google: GoogleMeuNegocioService) {}
+  constructor(
+    private readonly google: GoogleMeuNegocioService,
+    private readonly agent: ReviewAgentService,
+  ) {}
 
   @Get('status')
   status(
@@ -106,6 +112,36 @@ export class GoogleMeuNegocioController {
     );
   }
 
+  @Get('reports/search-keywords')
+  reportsSearchKeywords(
+    @Req() req: AuthRequest,
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Query('startMonth') startMonth: string,
+    @Query('endMonth') endMonth: string,
+  ) {
+    return this.google.searchKeywords(
+      req.user.userId,
+      companyId,
+      startMonth,
+      endMonth,
+    );
+  }
+
+  @Get('review-agent')
+  reviewAgent(
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+  ) {
+    return this.agent.getConfig(companyId);
+  }
+
+  @Put('review-agent')
+  saveReviewAgent(
+    @Param('companyId', ParseUUIDPipe) companyId: string,
+    @Body() body: SaveGoogleReviewAgentDto,
+  ) {
+    return this.agent.saveConfig(companyId, body);
+  }
+
   @Get('reports/google-ads')
   reportsGoogleAds(
     @Req() req: AuthRequest,
@@ -122,11 +158,33 @@ export class GoogleMeuNegocioController {
   }
 
   @Get('reviews')
-  reviews(
+  async reviews(
     @Req() req: AuthRequest,
     @Param('companyId', ParseUUIDPipe) companyId: string,
   ) {
-    return this.google.listReviews(req.user.userId, companyId);
+    const listed = await this.google.listReviews(req.user.userId, companyId);
+    const decisions = await this.agent.decisions(companyId);
+    const needsHumanIds = new Set(
+      decisions
+        .filter((item) => item.action === 'needs_human')
+        .map((item) => item.reviewId),
+    );
+    return {
+      reviews: listed.reviews.map((item) => {
+        const review = item as {
+          reviewId: string;
+          starRating: string | null;
+          replyComment: string | null;
+        };
+        return {
+          ...review,
+          needsHuman:
+            !review.replyComment &&
+            (needsHumanByStars(review.starRating) ||
+              needsHumanIds.has(review.reviewId)),
+        };
+      }),
+    };
   }
 
   @Put('reviews/:reviewId/reply')
