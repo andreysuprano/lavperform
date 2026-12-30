@@ -10,6 +10,7 @@ import { HomeBaseView } from './HomeBaseView'
 import { HomeContactsView } from './HomeContactsView'
 import { HomeEmptyView } from './HomeEmptyView'
 import { HomeGoogleCard } from './HomeGoogleCard'
+import { HomeMetaSocialCard } from './HomeMetaSocialCard'
 
 /** Início: lê a base da loja e escolhe a versão (base, contatos ou vazia). */
 function HomeOverviewBase() {
@@ -80,6 +81,7 @@ function HomeOverviewBase() {
     <Stack gap={6}>
       {view}
       <HomeGoogleCard />
+      <HomeMetaSocialCard />
     </Stack>
   )
 }

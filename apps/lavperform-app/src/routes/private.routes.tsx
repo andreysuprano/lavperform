@@ -266,6 +266,31 @@ const GooglePostsPage = lazy(() =>
     default: module.GooglePostsPage,
   }))
 )
+const MetaConnectionPage = lazy(() =>
+  import('@/pages/meta-social/MetaConnectionPage').then((module) => ({
+    default: module.MetaConnectionPage,
+  }))
+)
+const MetaPostsPage = lazy(() =>
+  import('@/pages/meta-social/MetaPostsPage').then((module) => ({
+    default: module.MetaPostsPage,
+  }))
+)
+const MetaComposerPage = lazy(() =>
+  import('@/pages/meta-social/MetaComposerPage').then((module) => ({
+    default: module.MetaComposerPage,
+  }))
+)
+const MetaPostPage = lazy(() =>
+  import('@/pages/meta-social/MetaPostPage').then((module) => ({
+    default: module.MetaPostPage,
+  }))
+)
+const MetaCalendarPage = lazy(() =>
+  import('@/pages/meta-social/MetaCalendarPage').then((module) => ({
+    default: module.MetaCalendarPage,
+  }))
+)
 const FoodAdsCampaignsPage = lazy(() =>
   import('@/pages/foodads/FoodAdsCampaignsPage').then((module) => ({
     default: module.FoodAdsCampaignsPage,
@@ -371,6 +396,26 @@ export function PrivateRoutes() {
         <Route
           element={<GooglePostsPage />}
           path="/google-meu-negocio/posts"
+        />
+        <Route
+          element={<MetaConnectionPage />}
+          path="/redes-sociais"
+        />
+        <Route
+          element={<MetaPostsPage />}
+          path="/redes-sociais/posts"
+        />
+        <Route
+          element={<MetaComposerPage />}
+          path="/redes-sociais/posts/novo"
+        />
+        <Route
+          element={<MetaPostPage />}
+          path="/redes-sociais/posts/:postId"
+        />
+        <Route
+          element={<MetaCalendarPage />}
+          path="/redes-sociais/calendario"
         />
         <Route
           element={<Home />}
