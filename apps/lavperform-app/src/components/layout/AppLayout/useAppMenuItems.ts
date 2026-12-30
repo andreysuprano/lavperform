@@ -2,11 +2,13 @@ import { useMemo } from 'react'
 
 import { useAuth } from '@/context/AuthContext'
 import { useMetaIntegrationAvailability } from '@/hooks/queries'
+import { useMetaSocialAvailability } from '@/hooks/queries/useMetaSocial'
 import {
   ADMIN_MENU_ITEM,
   FOODCRM_MENU_ITEMS,
   MENU_ITEMS,
   visibleMenuItems,
+  withMetaSocialMenu,
 } from '@/utils/constants/appMenuLinks'
 import { withoutTrafficMenu } from '@/utils/tracking/traffic-access'
 import { WHITELABEL_MENU_ITEMS } from '@/whitelabel/constants'
@@ -50,6 +52,10 @@ export function useAppMenuItems() {
   const { data: metaAvailability } = useMetaIntegrationAvailability(
     selectedCompany?.id
   )
+  const { data: socialAvailability } = useMetaSocialAvailability(
+    selectedCompany?.id
+  )
+  const socialAvailable = socialAvailability?.available === true
 
   return useMemo(() => {
     let items = visibleMenuItems(MENU_ITEMS)
@@ -82,12 +88,16 @@ export function useAppMenuItems() {
       metaAvailability?.available === true
     )
 
-    return withoutTrafficMenu(items, selectedCompany?.permissions)
+    return withMetaSocialMenu(
+      withoutTrafficMenu(items, selectedCompany?.permissions),
+      socialAvailable
+    )
   }, [
     hasLandingPage,
     isAdmin,
     isWhitelabelActive,
     metaAvailability?.available,
     selectedCompany?.permissions,
+    socialAvailable,
   ])
 }

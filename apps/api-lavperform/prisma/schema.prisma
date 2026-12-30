@@ -107,6 +107,7 @@ model Company {
   swlCustomerLinks          SwlCustomerLink[]
   dataFreshness             CompanyDataFreshness?
   googleBusiness            CompanyGoogleBusiness?
+  metaSocial                CompanyMetaSocial?
 
   @@index([businessPartnerId])
   @@index([deletedAt])
@@ -1101,6 +1102,19 @@ model CompanyGtmContainer {
   updatedAt   DateTime @updatedAt
 
   @@map("company_gtm_containers")
+}
+
+model CompanyMetaSocial {
+  companyId         String   @id
+  company           Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  schedulerTenantId String
+  encryptedApiKey   String
+  connectionId      String?
+  facebookPageId    String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@map("company_meta_social")
 }
 
 model CompanyGoogleBusiness {

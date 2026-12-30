@@ -1,3 +1,6 @@
+import { createElement } from 'react'
+import type { IconBaseProps } from 'react-icons'
+import { FaMeta } from 'react-icons/fa6'
 import { GrCycle, GrGraphQl, GrTarget } from 'react-icons/gr'
 import {
   LuActivity,
@@ -10,6 +13,7 @@ import {
   LuCoins,
   LuDollarSign,
   LuFileChartColumn,
+  LuImages,
   LuLayoutTemplate,
   LuList,
   LuMapPin,
@@ -260,6 +264,39 @@ export const MENU_ITEMS = [
     ],
   },
 ]
+
+function MetaMenuIcon(props: IconBaseProps) {
+  return createElement(FaMeta, { ...props, color: '#0866FF' })
+}
+
+// Entra no menu só quando a integração com a Meta está configurada.
+export const META_SOCIAL_MENU_ITEM = {
+  label: 'Redes Sociais',
+  icon: MetaMenuIcon,
+  href: '/redes-sociais',
+  isNew: true,
+  links: [
+    { label: 'Conexão', href: '/redes-sociais', icon: LuPlug },
+    { label: 'Posts', href: '/redes-sociais/posts', icon: LuImages },
+    {
+      label: 'Calendário',
+      href: '/redes-sociais/calendario',
+      icon: LuCalendarDays,
+    },
+  ],
+}
+
+export function withMetaSocialMenu<T extends { href: string }>(
+  items: T[],
+  available: boolean
+): Array<T | typeof META_SOCIAL_MENU_ITEM> {
+  if (!available) return items
+  const googleIndex = items.findIndex(
+    (item) => item.href === '/google-meu-negocio'
+  )
+  const at = googleIndex === -1 ? items.length : googleIndex + 1
+  return [...items.slice(0, at), META_SOCIAL_MENU_ITEM as unknown as T, ...items.slice(at)]
+}
 
 // Itens de menu exclusivos para FoodCRM (projeto principal)
 // Aparecem apenas quando VITE_THEME_ID === 'default'

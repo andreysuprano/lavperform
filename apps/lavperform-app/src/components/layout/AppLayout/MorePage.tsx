@@ -1,5 +1,6 @@
 import { Box, Button, Center, Icon, Text } from '@chakra-ui/react'
 import type { ElementType } from 'react'
+import { FaMeta } from 'react-icons/fa6'
 import { LuChevronRight, LuDollarSign, LuLogOut, LuMapPin } from 'react-icons/lu'
 import { Navigate, useSearchParams } from 'react-router-dom'
 
@@ -39,6 +40,7 @@ type Row = {
 const MARKETING: Array<Omit<Row, 'icon'>> = [
   { label: 'Tráfego', href: '/trafego', color: '#2563eb', section: true },
   { label: 'Google Meu Negócio', href: '/google-meu-negocio', color: '#093A58', section: true },
+  { label: 'Redes Sociais', href: '/redes-sociais', color: '#0866FF', section: true },
   { label: 'Canais de Comunicação', href: '/channels', color: '#16a34a' },
   { label: 'Agente de IA', href: '/whitelabel/ai-agent', color: '#7c3aed' },
   { label: 'Landing Page', href: '/whitelabel/landing-page', color: '#0891b2', section: true },
@@ -74,7 +76,7 @@ function resolveRows(items: MenuItem[], rows: Array<Omit<Row, 'icon'>>): Row[] {
     if (!item && !child && row.href !== '/settings') return []
     return [{
       ...row,
-      icon: item?.icon ?? child?.icon,
+      icon: row.href === '/redes-sociais' ? FaMeta : (item?.icon ?? child?.icon),
       badge: row.badge ?? child?.badge,
       section: Boolean(row.section && item?.links?.length),
     }]
