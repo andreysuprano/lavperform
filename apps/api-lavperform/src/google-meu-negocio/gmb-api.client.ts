@@ -1,6 +1,8 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
+import { GmbApiError } from './gmb-errors';
+
 @Injectable()
 export class GmbApiClient {
   constructor(private readonly config: ConfigService) {}
@@ -40,23 +42,48 @@ export class GmbApiClient {
     path: string,
     options: { headers: Record<string, string>; body?: unknown },
   ): Promise<T> {
-    const response = await fetch(`${this.baseUrl()}${path}`, {
-      method,
-      headers: { 'Content-Type': 'application/json', ...options.headers },
-      body:
-        options.body === undefined ? undefined : JSON.stringify(options.body),
-    });
-    const text = await response.text();
-    const data = text ? JSON.parse(text) : null;
+    const url = `${this.baseUrl()}${path}`;
+    let response: Response;
+    let text: string;
+    try {
+      response = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json', ...options.headers },
+        body:
+          options.body === undefined
+            ? undefined
+            : JSON.stringify(options.body),
+      });
+      text = await response.text();
+    } catch (error) {
+      throw new GmbApiError(
+        error instanceof Error ? error.message : 'Falha de rede',
+        503,
+        undefined,
+        path,
+      );
+    }
+    let data;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      throw new GmbApiError(
+        `Resposta inválida (${response.status})`,
+        response.ok ? 502 : response.status,
+        undefined,
+        path,
+      );
+    }
     if (!response.ok) {
       const message = Array.isArray(data?.message)
         ? data.message.join(', ')
         : data?.message;
-      const error = new Error(message || `Erro ${response.status}`) as Error & {
-        status: number;
-      };
-      error.status = response.status;
-      throw error;
+      throw new GmbApiError(
+        message || `Erro ${response.status}`,
+        response.status,
+        data?.details,
+        path,
+      );
     }
     return data as T;
   }

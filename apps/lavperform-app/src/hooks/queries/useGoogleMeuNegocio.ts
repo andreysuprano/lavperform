@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import axios from 'axios'
 
 import { queryKeys } from '@/lib/react-query'
 import { googleMeuNegocioService } from '@/services/googleMeuNegocio.service'
@@ -77,6 +78,15 @@ export function useSaveGoogleSelection(companyId: string) {
   })
 }
 
+/** Só repete a consulta quando a falha pode ser passageira. */
+function retryReport(failureCount: number, error: unknown) {
+  if (failureCount >= 1) return false
+  if (!axios.isAxiosError(error)) return true
+  const action = (error.response?.data as { action?: string } | undefined)
+    ?.action
+  return !action || action === 'retry'
+}
+
 export function useGoogleBusinessProfileReport(
   companyId: string,
   startDate: string,
@@ -92,6 +102,7 @@ export function useGoogleBusinessProfileReport(
       endDate,
     ],
     enabled: Boolean(companyId) && enabled,
+    retry: retryReport,
     queryFn: async () =>
       (
         await googleMeuNegocioService.businessProfileReport(
@@ -112,6 +123,7 @@ export function useGoogleAdsReport(
   return useQuery({
     queryKey: ['company', 'google-ads-report', companyId, startDate, endDate],
     enabled: Boolean(companyId) && enabled,
+    retry: retryReport,
     queryFn: async () =>
       (
         await googleMeuNegocioService.googleAdsReport(
@@ -138,6 +150,7 @@ export function useGoogleSearchKeywords(
       endMonth,
     ],
     enabled: Boolean(companyId) && enabled,
+    retry: retryReport,
     queryFn: async () =>
       (
         await googleMeuNegocioService.searchKeywords(
@@ -153,6 +166,7 @@ export function useGoogleReviewAgent(companyId?: string, enabled = true) {
   return useQuery({
     queryKey: ['company', 'google-review-agent', companyId],
     enabled: Boolean(companyId) && enabled,
+    retry: retryReport,
     queryFn: async () =>
       (await googleMeuNegocioService.reviewAgent(companyId ?? '')).data,
   })
@@ -174,6 +188,7 @@ export function useGoogleReviews(companyId?: string, enabled = true) {
   return useQuery({
     queryKey: ['company', 'google-reviews', companyId],
     enabled: Boolean(companyId) && enabled,
+    retry: retryReport,
     queryFn: async () =>
       (await googleMeuNegocioService.reviews(companyId ?? '')).data,
   })
@@ -212,6 +227,7 @@ export function useGooglePosts(companyId?: string, enabled = true) {
   return useQuery({
     queryKey: ['company', 'google-posts', companyId],
     enabled: Boolean(companyId) && enabled,
+    retry: retryReport,
     queryFn: async () =>
       (await googleMeuNegocioService.posts(companyId ?? '')).data,
   })

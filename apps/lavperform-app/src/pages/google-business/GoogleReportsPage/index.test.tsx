@@ -5,6 +5,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react'
+import { AxiosError, type AxiosResponse } from 'axios'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -39,6 +40,8 @@ const reports = vi.hoisted(() => ({
     }>
   } | null,
   keywords: null as {
+    startMonth?: string
+    endMonth?: string
     keywords: Array<{ keyword: string; value: number; threshold: number | null }>
   } | null,
   profileError: null as Error | null,
@@ -233,6 +236,13 @@ describe('Relatórios Google Meu Negócio', () => {
     expect(screen.getAllByText('Ligações').length).toBeGreaterThan(0)
     expect(screen.getByText('2')).toBeInTheDocument()
     expect(screen.getByText('Mensagens')).toBeInTheDocument()
+    expect(
+      screen.getByText('Pedidos de rota para chegar até a loja.')
+    ).toBeInTheDocument()
+    expect(screen.getByText('100% do total')).toBeInTheDocument()
+    expect(
+      screen.getByText('0 no celular · 10 no computador')
+    ).toBeInTheDocument()
     expect(screen.getByText('lavanderia perto')).toBeInTheDocument()
     expect(screen.queryByText(/multiDailyMetricTimeSeries/)).not.toBeInTheDocument()
   })
@@ -276,8 +286,8 @@ describe('Relatórios Google Meu Negócio', () => {
     )
     expect(keywordsQuery).toHaveBeenLastCalledWith(
       'company-1',
-      '2026-12',
-      '2026-12',
+      '2026-11',
+      '2026-11',
       true
     )
     expect(
@@ -344,5 +354,69 @@ describe('Relatórios Google Meu Negócio', () => {
     expect(screen.getByText('Google fora do ar')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }))
     expect(loadProfile).toHaveBeenCalled()
+  })
+
+  function apiError(status: number, data: Record<string, unknown>) {
+    return new AxiosError('Request failed', 'ERR', undefined, undefined, {
+      status,
+      data,
+    } as AxiosResponse)
+  }
+
+  it('esconde o erro técnico do servidor', () => {
+    connect(null)
+    reports.profileError = apiError(500, { message: 'Internal server error' })
+    renderPage()
+    expect(screen.queryByText('Internal server error')).not.toBeInTheDocument()
+    expect(
+      screen.getByText('Não foi possível carregar o relatório do perfil')
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Tentar novamente' })
+    ).toBeInTheDocument()
+  })
+
+  it('leva para Conexão quando o problema é a conta escolhida', () => {
+    connect(null)
+    reports.profileError = apiError(422, {
+      code: 'PERMISSION_DENIED',
+      action: 'connection',
+      message: 'Sem permissão',
+    })
+    renderPage()
+    expect(screen.getByRole('alert')).toHaveTextContent('Sem permissão')
+    expect(screen.getAllByRole('link', { name: 'Ir para Conexão' })[0]).toHaveAttribute(
+      'href',
+      '/google-meu-negocio'
+    )
+    expect(
+      screen.queryByRole('button', { name: 'Tentar novamente' })
+    ).not.toBeInTheDocument()
+  })
+
+  it('não oferece nova tentativa quando ela não resolve', () => {
+    connect(null)
+    reports.profileError = apiError(503, {
+      code: 'FEATURE_UNAVAILABLE',
+      action: 'none',
+      message: 'Recurso indisponível',
+    })
+    renderPage()
+    expect(screen.getByText('Recurso indisponível')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Tentar novamente' })
+    ).not.toBeInTheDocument()
+  })
+
+  it('mostra o mês que o Google realmente devolveu', () => {
+    connect(null)
+    reports.profile = { data: { multiDailyMetricTimeSeries: [] } }
+    reports.keywords = {
+      startMonth: '2026-10',
+      endMonth: '2026-10',
+      keywords: [{ keyword: 'lavanderia', value: 20, threshold: null }],
+    }
+    renderPage()
+    expect(screen.getByText('outubro de 2026')).toBeInTheDocument()
   })
 })

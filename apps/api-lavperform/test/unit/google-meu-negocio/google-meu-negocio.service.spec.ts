@@ -1,5 +1,9 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import { GoogleMeuNegocioService } from 'src/google-meu-negocio/google-meu-negocio.service';
+import {
+  earlierMonthRange,
+  lastClosedMonth,
+} from 'src/google-meu-negocio/keyword-months';
 
 describe('GoogleMeuNegocioService', () => {
   const prisma = {
@@ -120,6 +124,23 @@ describe('GoogleMeuNegocioService', () => {
     });
     await expect(service.listReviews('u1', 'c1')).resolves.toEqual({
       reviews: [{ reviewId: 'r1', comment: 'Ótimo', replyComment: null }],
+    });
+  });
+
+  it('falls back one month when the latest keywords are not out yet', async () => {
+    prisma.companyGoogleBusiness.findUnique.mockResolvedValue({
+      encryptedApiKey: 'enc:gmb_old',
+      connectionId: 'conn-1',
+      locationId: 'loc-1',
+    });
+    const latest = lastClosedMonth();
+    gmb.request
+      .mockResolvedValueOnce({ keywords: [] })
+      .mockResolvedValueOnce({ keywords: [{ keyword: 'lavanderia' }] });
+    const result = await service.searchKeywords('u1', 'c1', latest, latest);
+    expect(result).toMatchObject({
+      ...earlierMonthRange({ startMonth: latest, endMonth: latest }),
+      keywords: [{ keyword: 'lavanderia' }],
     });
   });
 

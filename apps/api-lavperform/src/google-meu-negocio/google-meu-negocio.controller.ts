@@ -10,6 +10,7 @@ import {
   Put,
   Query,
   Req,
+  UseFilters,
   UseGuards,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
@@ -21,6 +22,7 @@ import {
   SaveGoogleReviewAgentDto,
   SaveGoogleSelectionDto,
 } from './dto/google-meu-negocio.dto';
+import { GmbApiErrorFilter } from './gmb-errors';
 import { GoogleMeuNegocioService } from './google-meu-negocio.service';
 import { needsHumanByStars } from './review-agent.rules';
 import { ReviewAgentService } from './review-agent.service';
@@ -30,6 +32,7 @@ type AuthRequest = { user: { userId: string } };
 @ApiTags('Google Meu Negócio')
 @ApiBearerAuth()
 @UseGuards(AuthGuard('jwt'), CompanyAccessGuard)
+@UseFilters(GmbApiErrorFilter)
 @Controller('google-meu-negocio/companies/:companyId')
 export class GoogleMeuNegocioController {
   constructor(

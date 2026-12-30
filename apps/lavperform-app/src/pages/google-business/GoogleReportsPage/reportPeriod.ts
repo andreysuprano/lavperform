@@ -51,7 +51,11 @@ function monthLabel(month: string) {
  * dentro do período, para que um ou dois dias soltos não somem um mês
  * inteiro. Em períodos curtos, vale o mês com mais dias.
  */
-export function reportMonths(startDate: string, endDate: string) {
+export function reportMonths(
+  startDate: string,
+  endDate: string,
+  now = new Date()
+) {
   const start = fromYMD(startDate) ?? new Date()
   const end = fromYMD(endDate) ?? start
   const covered: Array<{ month: string; days: number }> = []
@@ -68,16 +72,18 @@ export function reportMonths(startDate: string, endDate: string) {
   if (months.length === 0) {
     months = [covered.reduce((best, item) => (item.days >= best.days ? item : best))]
   }
-  const startMonth = months[0].month
-  const endMonth = months[months.length - 1].month
-  return {
-    startMonth,
-    endMonth,
-    label:
-      startMonth === endMonth
-        ? monthLabel(endMonth)
-        : startMonth.slice(0, 4) === endMonth.slice(0, 4)
-          ? `${MONTHS_PT[Number(startMonth.slice(5)) - 1]} a ${monthLabel(endMonth)}`
-          : `${monthLabel(startMonth)} a ${monthLabel(endMonth)}`,
+  // O Google só publica as buscas depois que o mês termina.
+  const latest = toYMD(addMonths(now, -1)).slice(0, 7)
+  const clamp = (month: string) => (month > latest ? latest : month)
+  const startMonth = clamp(months[0].month)
+  const endMonth = clamp(months[months.length - 1].month)
+  return { startMonth, endMonth, label: reportMonthsLabel(startMonth, endMonth) }
+}
+
+export function reportMonthsLabel(startMonth: string, endMonth: string) {
+  if (startMonth === endMonth) return monthLabel(endMonth)
+  if (startMonth.slice(0, 4) === endMonth.slice(0, 4)) {
+    return `${MONTHS_PT[Number(startMonth.slice(5)) - 1]} a ${monthLabel(endMonth)}`
   }
+  return `${monthLabel(startMonth)} a ${monthLabel(endMonth)}`
 }
