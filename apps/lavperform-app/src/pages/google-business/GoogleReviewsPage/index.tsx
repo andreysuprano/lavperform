@@ -7,6 +7,7 @@ import {
   HStack,
   Icon,
   Stack,
+  Switch,
   Text,
   Textarea,
 } from '@chakra-ui/react'
@@ -178,11 +179,16 @@ export function GoogleReviewsPage() {
   const removeReply = useDeleteGoogleReply(companyId)
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [tone, setTone] = useState('')
+  const [pendingEnabled, setPendingEnabled] = useState<boolean | null>(null)
+  const [switchKey, setSwitchKey] = useState(0)
+  const [savingTone, setSavingTone] = useState(false)
+  const [toneSaved, setToneSaved] = useState(false)
   const [error, setError] = useState('')
   const [filters, setFilters] = useState(DEFAULT_REVIEW_FILTERS)
 
   useEffect(() => {
     setDrafts({})
+    setToneSaved(false)
     setError('')
     setFilters(DEFAULT_REVIEW_FILTERS)
   }, [companyId])
@@ -219,27 +225,39 @@ export function GoogleReviewsPage() {
     }
   }
 
-  async function toggleAgent() {
+  const agentEnabled = pendingEnabled ?? Boolean(agent.data?.enabled)
+  const agentBusy = !agent.data || saveAgent.isPending
+  const toneChanged = tone !== (agent.data?.tone ?? '')
+
+  async function toggleAgent(enabled: boolean) {
     setError('')
+    setToneSaved(false)
+    setPendingEnabled(enabled)
     try {
-      await saveAgent.mutateAsync({
-        enabled: !agent.data?.enabled,
-        tone,
-      })
+      await saveAgent.mutateAsync({ enabled, tone })
     } catch (err) {
       setError(googleErrorMessage(err, 'Não foi possível salvar o agente'))
+      // Remonta o switch para o input oculto não ficar fora de sincronia.
+      setSwitchKey((key) => key + 1)
+    } finally {
+      setPendingEnabled(null)
     }
   }
 
   async function saveTone() {
     setError('')
+    setToneSaved(false)
+    setSavingTone(true)
     try {
       await saveAgent.mutateAsync({
         enabled: Boolean(agent.data?.enabled),
         tone,
       })
+      setToneSaved(true)
     } catch (err) {
       setError(googleErrorMessage(err, 'Não foi possível salvar o tom'))
+    } finally {
+      setSavingTone(false)
     }
   }
 
@@ -261,56 +279,93 @@ export function GoogleReviewsPage() {
             >
               <Flex
                 align="center"
-                gap={3}
+                columnGap={4}
                 mb={3}
+                rowGap={3}
+                wrap={{ base: 'wrap', sm: 'nowrap' }}
               >
-                <Icon boxSize={6}>
-                  <FcGoogle />
-                </Icon>
-                <Box>
-                  <Text fontWeight="semibold">
-                    Responder avaliações automaticamente
-                  </Text>
-                  <Text
-                    color="fg.muted"
-                    fontSize="sm"
+                <Flex
+                  align="center"
+                  flex={{ base: '1 1 100%', sm: 1 }}
+                  gap={3}
+                >
+                  <Icon
+                    boxSize={6}
+                    flexShrink={0}
                   >
-                    A IA responde 4 ou 5 estrelas quando o texto é positivo ou
-                    quando não há comentário. O restante fica para você.
-                  </Text>
-                </Box>
+                    <FcGoogle />
+                  </Icon>
+                  <Box>
+                    <Text
+                      fontWeight="semibold"
+                      id="review-agent-title"
+                    >
+                      Responder avaliações automaticamente
+                    </Text>
+                    <Text
+                      color="fg.muted"
+                      fontSize="sm"
+                    >
+                      A IA responde 4 ou 5 estrelas quando o texto é positivo
+                      ou quando não há comentário. O restante fica para você.
+                    </Text>
+                  </Box>
+                </Flex>
+                <Switch.Root
+                  checked={agentEnabled}
+                  colorPalette="green"
+                  disabled={agentBusy}
+                  flexShrink={0}
+                  key={switchKey}
+                  onCheckedChange={({ checked }) => {
+                    void toggleAgent(checked)
+                  }}
+                  size="lg"
+                >
+                  <Switch.HiddenInput aria-labelledby="review-agent-title" />
+                  <Switch.Label
+                    color={agentEnabled ? 'fg' : 'fg.muted'}
+                    order={{ base: 1, sm: 0 }}
+                  >
+                    {agentEnabled ? 'Ligado' : 'Desligado'}
+                  </Switch.Label>
+                  <Switch.Control />
+                </Switch.Root>
               </Flex>
               <Textarea
+                aria-label="Tom da resposta"
                 mb={3}
-                onChange={(event) => setTone(event.target.value)}
+                onChange={(event) => {
+                  setTone(event.target.value)
+                  setToneSaved(false)
+                }}
                 placeholder="Tom da resposta, por exemplo o nome da loja e o jeito de falar"
                 value={tone}
               />
               <Flex
-                gap={2}
-                wrap="wrap"
+                align="center"
+                gap={3}
               >
                 <Button
-                  bg="#093A58"
-                  color="white"
-                  loading={saveAgent.isPending}
-                  onClick={() => {
-                    void toggleAgent()
-                  }}
-                >
-                  {agent.data?.enabled
-                    ? 'Desligar respostas automáticas'
-                    : 'Ligar respostas automáticas'}
-                </Button>
-                <Button
-                  loading={saveAgent.isPending}
+                  disabled={agentBusy || !toneChanged}
+                  loading={savingTone}
                   onClick={() => {
                     void saveTone()
                   }}
+                  size="sm"
                   variant="outline"
                 >
                   Salvar tom
                 </Button>
+                {toneSaved ? (
+                  <Text
+                    color="fg.success"
+                    fontSize="sm"
+                    role="status"
+                  >
+                    Tom salvo
+                  </Text>
+                ) : null}
               </Flex>
             </Box>
             {total > 0 ? (

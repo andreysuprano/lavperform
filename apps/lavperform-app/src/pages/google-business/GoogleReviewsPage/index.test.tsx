@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -180,6 +186,71 @@ describe('Avaliações Google Meu Negócio', () => {
     expect(screen.getByText('Precisa da sua resposta')).toBeInTheDocument()
     expect(screen.getByText('Demorou')).toBeInTheDocument()
     expect(screen.getByText('Ótimo')).toBeInTheDocument()
+  })
+
+  describe('respostas automáticas', () => {
+    const toggle = () =>
+      screen.getByRole('checkbox', {
+        name: 'Responder avaliações automaticamente',
+      })
+
+    it('liga pelo switch e envia o tom digitado', async () => {
+      saveAgent.mockResolvedValue({})
+      renderPage()
+      expect(toggle()).not.toBeChecked()
+      expect(screen.getByText('Desligado')).toBeInTheDocument()
+      fireEvent.change(screen.getByLabelText('Tom da resposta'), {
+        target: { value: 'Simpático' },
+      })
+      fireEvent.click(toggle())
+      await waitFor(() =>
+        expect(saveAgent).toHaveBeenCalledWith({
+          enabled: true,
+          tone: 'Simpático',
+        })
+      )
+    })
+
+    it('desliga pelo switch quando está ligado', async () => {
+      agent.data = { enabled: true, tone: 'Formal', enabledAt: null }
+      saveAgent.mockResolvedValue({})
+      renderPage()
+      expect(toggle()).toBeChecked()
+      expect(screen.getByText('Ligado')).toBeInTheDocument()
+      fireEvent.click(toggle())
+      await waitFor(() =>
+        expect(saveAgent).toHaveBeenCalledWith({
+          enabled: false,
+          tone: 'Formal',
+        })
+      )
+    })
+
+    it('volta ao estado anterior quando não consegue salvar', async () => {
+      saveAgent.mockRejectedValue(new Error('Falha ao salvar'))
+      renderPage()
+      fireEvent.click(toggle())
+      expect(await screen.findByText('Falha ao salvar')).toBeInTheDocument()
+      expect(toggle()).not.toBeChecked()
+
+      saveAgent.mockResolvedValue({})
+      fireEvent.click(toggle())
+      await waitFor(() => expect(saveAgent).toHaveBeenCalledTimes(2))
+    })
+
+    it('salva o tom só depois de uma alteração', async () => {
+      agent.data = { enabled: true, tone: 'Formal', enabledAt: null }
+      saveAgent.mockResolvedValue({})
+      renderPage()
+      const save = screen.getByRole('button', { name: 'Salvar tom' })
+      expect(save).toBeDisabled()
+      fireEvent.change(screen.getByLabelText('Tom da resposta'), {
+        target: { value: 'Leve' },
+      })
+      fireEvent.click(save)
+      expect(saveAgent).toHaveBeenCalledWith({ enabled: true, tone: 'Leve' })
+      expect(await screen.findByText('Tom salvo')).toBeInTheDocument()
+    })
   })
 
   describe('filtros e ordenação', () => {
