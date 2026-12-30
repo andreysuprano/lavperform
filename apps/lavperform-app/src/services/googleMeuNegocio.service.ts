@@ -32,6 +32,7 @@ export type GoogleReview = {
   comment: string | null
   replyComment: string | null
   createTime?: string | null
+  updateTime?: string | null
   needsHuman?: boolean
 }
 

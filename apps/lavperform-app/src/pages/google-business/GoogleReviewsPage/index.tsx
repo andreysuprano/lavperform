@@ -9,7 +9,7 @@ import {
   Text,
   Textarea,
 } from '@chakra-ui/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { FcGoogle } from 'react-icons/fc'
 import { LuStar } from 'react-icons/lu'
 
@@ -28,6 +28,14 @@ import type { GoogleReview } from '@/services/googleMeuNegocio.service'
 import { GoogleAreaGate, googleErrorMessage } from '../googleArea'
 import { GooglePageShell } from '../GooglePageShell'
 import { starCount } from '../parseGoogleProfileReport'
+import {
+  DEFAULT_REVIEW_FILTERS,
+  filterReviews,
+  formatReviewDate,
+  isDefaultView,
+  reviewDate,
+} from './reviewFilters'
+import { ReviewFiltersBar } from './ReviewFiltersBar'
 
 function ReviewStars({ rating }: { rating: string | null }) {
   const count = starCount(rating)
@@ -64,6 +72,8 @@ function ReviewCard({
   review: GoogleReview
 }) {
   const name = review.reviewerName || 'Cliente'
+  const writtenAt = reviewDate(review)
+  const when = formatReviewDate(writtenAt)
   return (
     <Box
       bg="bg.panel"
@@ -84,7 +94,24 @@ function ReviewCard({
         </Avatar.Root>
         <Box flex={1}>
           <Text fontWeight="semibold">{name}</Text>
-          <ReviewStars rating={review.starRating} />
+          <Flex
+            align="center"
+            columnGap={2}
+            wrap="wrap"
+          >
+            <ReviewStars rating={review.starRating} />
+            {when ? (
+              <Text
+                asChild
+                color="fg.muted"
+                fontSize="xs"
+              >
+                <time dateTime={writtenAt ?? undefined}>
+                  {`${when.relative} · ${when.date}`}
+                </time>
+              </Text>
+            ) : null}
+          </Flex>
         </Box>
       </Flex>
       <Text mt={3}>{review.comment || 'Sem comentário'}</Text>
@@ -142,10 +169,12 @@ export function GoogleReviewsPage() {
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [tone, setTone] = useState('')
   const [error, setError] = useState('')
+  const [filters, setFilters] = useState(DEFAULT_REVIEW_FILTERS)
 
   useEffect(() => {
     setDrafts({})
     setError('')
+    setFilters(DEFAULT_REVIEW_FILTERS)
   }, [companyId])
 
   useEffect(() => {
@@ -159,9 +188,15 @@ export function GoogleReviewsPage() {
     status: status.data,
   })
 
-  const list = reviews.data?.reviews ?? []
-  const pending = list.filter((review) => review.needsHuman)
-  const others = list.filter((review) => !review.needsHuman)
+  const total = reviews.data?.reviews.length ?? 0
+  const list = useMemo(
+    () => filterReviews(reviews.data?.reviews ?? [], filters),
+    [reviews.data?.reviews, filters]
+  )
+  // Com filtro ou outra ordem, a lista fica única para respeitar a escolha.
+  const grouped = isDefaultView(filters)
+  const pending = grouped ? list.filter((review) => review.needsHuman) : []
+  const others = grouped ? list.filter((review) => !review.needsHuman) : list
 
   async function sendReply(reviewId: string) {
     setError('')
@@ -242,7 +277,10 @@ export function GoogleReviewsPage() {
                 placeholder="Tom da resposta, por exemplo o nome da loja e o jeito de falar"
                 value={tone}
               />
-              <Flex gap={2}>
+              <Flex
+                gap={2}
+                wrap="wrap"
+              >
                 <Button
                   bg="#093A58"
                   color="white"
@@ -266,6 +304,19 @@ export function GoogleReviewsPage() {
                 </Button>
               </Flex>
             </Box>
+            {total > 0 ? (
+              <ReviewFiltersBar
+                filters={filters}
+                onChange={setFilters}
+                shown={list.length}
+                total={total}
+              />
+            ) : null}
+            {total > 0 && list.length === 0 ? (
+              <Text color="fg.muted">
+                Nenhuma avaliação encontrada com esses filtros.
+              </Text>
+            ) : null}
             {pending.length > 0 ? (
               <Stack gap={3}>
                 <Text fontWeight="semibold">Precisam da sua resposta</Text>
