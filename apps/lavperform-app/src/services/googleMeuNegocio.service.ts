@@ -43,6 +43,9 @@ export type GoogleReviewAgent = {
 }
 
 export type GoogleSearchKeywords = {
+  /** Meses que o Google realmente devolveu. */
+  startMonth?: string
+  endMonth?: string
   keywords: Array<{
     keyword: string
     value: number

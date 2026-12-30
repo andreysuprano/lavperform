@@ -3,7 +3,6 @@ import {
   Button,
   Flex,
   IconButton,
-  SimpleGrid,
   Skeleton,
   Spinner,
   Stack,
@@ -13,6 +12,7 @@ import {
 import { useMemo, useState } from 'react'
 import { FcGoogle } from 'react-icons/fc'
 import { LuRefreshCw } from 'react-icons/lu'
+import { Link } from 'react-router-dom'
 import {
   CartesianGrid,
   Legend,
@@ -38,9 +38,11 @@ import {
 } from '@/hooks/queries/useGoogleMeuNegocio'
 import { RechartsFrame, useRechartsTheme } from '@/hooks/useRechartsTheme'
 
-import { GoogleAreaGate, googleErrorMessage } from '../googleArea'
+import { GoogleAreaGate } from '../googleArea'
 import { GooglePageShell } from '../GooglePageShell'
 import { parseGoogleProfileReport } from '../parseGoogleProfileReport'
+import { ProfileMetrics } from './ProfileMetrics'
+import { ReportError } from './ReportError'
 import {
   DEFAULT_REPORT_PERIOD,
   REPORT_MAX_RANGE_DAYS,
@@ -48,35 +50,11 @@ import {
   reportDates,
   reportDatesLabel,
   reportMonths,
+  reportMonthsLabel,
 } from './reportPeriod'
 
 function formatCount(value: number) {
   return value.toLocaleString('pt-BR')
-}
-
-function MetricCard({ label, value }: { label: string; value: number }) {
-  return (
-    <Box
-      bg="bg"
-      borderColor="border"
-      borderRadius="lg"
-      borderWidth="1px"
-      p={3}
-    >
-      <Text
-        color="fg.muted"
-        fontSize="sm"
-      >
-        {label}
-      </Text>
-      <Text
-        fontSize="2xl"
-        fontWeight="semibold"
-      >
-        {formatCount(value)}
-      </Text>
-    </Box>
-  )
 }
 
 function ReportFallback({
@@ -111,23 +89,13 @@ function ReportFallback({
   }
   if (query.isError) {
     return (
-      <Stack
-        align="flex-start"
-        gap={2}
-      >
-        <Text color="fg.error">
-          {googleErrorMessage(query.error, fallbackError)}
-        </Text>
-        <Button
-          onClick={() => {
-            void query.refetch()
-          }}
-          size="sm"
-          variant="outline"
-        >
-          Tentar novamente
-        </Button>
-      </Stack>
+      <ReportError
+        error={query.error}
+        onRetry={() => {
+          void query.refetch()
+        }}
+        title={fallbackError}
+      />
     )
   }
   return <Text color="fg.muted">{empty}</Text>
@@ -165,6 +133,12 @@ export function GoogleReportsPage() {
     months.endMonth,
     canLoadProfile
   )
+  const monthsLabel =
+    keywords.data?.startMonth && keywords.data.endMonth
+      ? reportMonthsLabel(keywords.data.startMonth, keywords.data.endMonth)
+      : keywords.isError
+        ? ''
+        : months.label
   const parsed = useMemo(
     () => parseGoogleProfileReport(profile.data?.data),
     [profile.data?.data]
@@ -253,39 +227,7 @@ export function GoogleReportsPage() {
               </Text>
               {profile.data?.data ? (
                 <Stack gap={4}>
-                  <SimpleGrid
-                    columns={{ base: 2, md: 3 }}
-                    gap={3}
-                  >
-                    <MetricCard
-                      label="Impressões"
-                      value={parsed.totals.impressions}
-                    />
-                    <MetricCard
-                      label="Busca"
-                      value={parsed.totals.search}
-                    />
-                    <MetricCard
-                      label="Maps"
-                      value={parsed.totals.maps}
-                    />
-                    <MetricCard
-                      label="Ligações"
-                      value={parsed.totals.calls}
-                    />
-                    <MetricCard
-                      label="Rotas"
-                      value={parsed.totals.directions}
-                    />
-                    <MetricCard
-                      label="Site"
-                      value={parsed.totals.website}
-                    />
-                    <MetricCard
-                      label="Mensagens"
-                      value={parsed.totals.messages}
-                    />
-                  </SimpleGrid>
+                  <ProfileMetrics totals={parsed.totals} />
                   <RechartsFrame h="280px">
                     <ResponsiveContainer
                       height="100%"
@@ -347,13 +289,13 @@ export function GoogleReportsPage() {
                         color="fg.muted"
                         fontSize="sm"
                       >
-                        {months.label}
+                        {monthsLabel}
                       </Text>
                     </Flex>
                     {(keywords.data?.keywords ?? []).length === 0 ? (
                       <ReportFallback
-                        empty="Nenhuma palavra buscada neste período."
-                        fallbackError="Falha ao carregar as palavras buscadas"
+                        empty="O Google ainda não tem palavras buscadas para este período."
+                        fallbackError="Não foi possível mostrar as palavras buscadas"
                         query={keywords}
                       />
                     ) : (
@@ -378,7 +320,7 @@ export function GoogleReportsPage() {
               ) : (
                 <ReportFallback
                   empty="Sem dados do perfil neste período."
-                  fallbackError="Falha ao carregar o relatório do perfil"
+                  fallbackError="Não foi possível carregar o relatório do perfil"
                   query={profile}
                 />
               )}
@@ -397,7 +339,21 @@ export function GoogleReportsPage() {
                 Google Ads
               </Text>
               {!status.data?.selection.adsCustomerId ? (
-                <Text>Selecione a conta do Google Ads em Conexão</Text>
+                <Stack
+                  align="flex-start"
+                  gap={3}
+                >
+                  <Text color="fg.muted">
+                    Selecione a conta do Google Ads em Conexão
+                  </Text>
+                  <Button
+                    asChild
+                    size="sm"
+                    variant="outline"
+                  >
+                    <Link to="/google-meu-negocio">Ir para Conexão</Link>
+                  </Button>
+                </Stack>
               ) : ads.data?.campaigns?.length === 0 ? (
                 <Text color="fg.muted">
                   Nenhuma campanha com dados neste período.
@@ -432,7 +388,7 @@ export function GoogleReportsPage() {
               ) : (
                 <ReportFallback
                   empty="Sem dados do Google Ads neste período."
-                  fallbackError="Falha ao carregar o relatório do Google Ads"
+                  fallbackError="Não foi possível mostrar os dados do Google Ads"
                   query={ads}
                 />
               )}

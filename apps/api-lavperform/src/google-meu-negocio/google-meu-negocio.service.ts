@@ -7,6 +7,13 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { TokenCipher } from '../social-publishing/token-cipher';
 import { GmbApiClient } from './gmb-api.client';
+import {
+  closedMonthRange,
+  earlierMonthRange,
+  isMonthRange,
+  lastClosedMonth,
+  MonthRange,
+} from './keyword-months';
 import { withOriginalReviewText } from './review-text';
 
 type ConnectionRow = { id: string; email: string; status: string };
@@ -217,17 +224,34 @@ export class GoogleMeuNegocioService {
     endMonth: string,
   ) {
     const { row, apiKey } = await this.requireSelection(companyId);
-    const query = new URLSearchParams({
-      connectionId: row.connectionId as string,
-      locationId: row.locationId as string,
-      startMonth,
-      endMonth,
-    });
-    return this.gmb.request(
-      apiKey,
-      'GET',
-      `/v1/reports/search-keywords?${query}`,
-    );
+    if (!isMonthRange(startMonth, endMonth)) {
+      throw new BadRequestException('Período inválido');
+    }
+    const load = async (range: MonthRange) => {
+      const query = new URLSearchParams({
+        connectionId: row.connectionId as string,
+        locationId: row.locationId as string,
+        ...range,
+      });
+      const result = await this.gmb.request<{ keywords?: unknown[] }>(
+        apiKey,
+        'GET',
+        `/v1/reports/search-keywords?${query}`,
+      );
+      return { ...result, ...range, keywords: result?.keywords ?? [] };
+    };
+
+    const range = closedMonthRange(startMonth, endMonth);
+    const result = await load(range);
+    // Os dados do mês recém-encerrado podem atrasar alguns dias.
+    if (
+      result.keywords.length === 0 &&
+      range.endMonth === lastClosedMonth()
+    ) {
+      const earlier = await load(earlierMonthRange(range));
+      if (earlier.keywords.length > 0) return earlier;
+    }
+    return result;
   }
 
   async replyReview(
