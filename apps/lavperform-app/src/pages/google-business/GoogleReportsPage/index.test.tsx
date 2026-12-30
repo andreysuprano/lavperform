@@ -1,6 +1,12 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Provider } from '@/components'
 
@@ -35,11 +41,16 @@ const reports = vi.hoisted(() => ({
   keywords: null as {
     keywords: Array<{ keyword: string; value: number; threshold: number | null }>
   } | null,
+  profileError: null as Error | null,
+  fetching: false,
 }))
 
 const loadProfile = vi.hoisted(() => vi.fn())
 const loadAds = vi.hoisted(() => vi.fn())
 const loadKeywords = vi.hoisted(() => vi.fn())
+const profileQuery = vi.hoisted(() => vi.fn())
+const adsQuery = vi.hoisted(() => vi.fn())
+const keywordsQuery = vi.hoisted(() => vi.fn())
 
 vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({ selectedCompany: { id: 'company-1' } }),
@@ -47,22 +58,34 @@ vi.mock('@/context/AuthContext', () => ({
 
 vi.mock('@/hooks/queries/useGoogleMeuNegocio', () => ({
   useGoogleMeuNegocioStatus: () => ({ data: status.data, isLoading: false }),
-  useGoogleBusinessProfileReport: () => ({
-    data: reports.profile,
-    isFetching: false,
-    refetch: loadProfile,
-  }),
-  useGoogleAdsReport: () => ({
-    data: reports.ads,
-    isFetching: false,
-    refetch: loadAds,
-  }),
-  useGoogleSearchKeywords: () => ({
-    data: reports.keywords,
-    isFetching: false,
-    refetch: loadKeywords,
-  }),
+  useGoogleBusinessProfileReport: (...args: unknown[]) => {
+    profileQuery(...args)
+    return {
+      data: reports.profile,
+      error: reports.profileError,
+      isError: Boolean(reports.profileError),
+      isFetching: reports.fetching,
+      refetch: loadProfile,
+    }
+  },
+  useGoogleAdsReport: (...args: unknown[]) => {
+    adsQuery(...args)
+    return { data: reports.ads, isFetching: false, refetch: loadAds }
+  },
+  useGoogleSearchKeywords: (...args: unknown[]) => {
+    keywordsQuery(...args)
+    return { data: reports.keywords, isFetching: false, refetch: loadKeywords }
+  },
 }))
+
+vi.stubGlobal(
+  'ResizeObserver',
+  class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+)
 
 function renderPage() {
   return render(
@@ -74,9 +97,44 @@ function renderPage() {
   )
 }
 
+function connect(adsCustomerId: string | null = '123') {
+  status.data = {
+    configured: true,
+    connected: true,
+    needsAttention: false,
+    connections: [{ id: 'conn-1', email: 'loja@google.com', status: 'active' }],
+    selection: { connectionId: 'conn-1', locationId: 'loc-1', adsCustomerId },
+  }
+}
+
+async function openPeriodFilter() {
+  fireEvent.click(screen.getByRole('button', { name: 'Selecionar período' }))
+  return screen.findByRole('button', { name: 'Personalizado' })
+}
+
+function expectProfileRange(startDate: string, endDate: string) {
+  expect(profileQuery).toHaveBeenLastCalledWith(
+    'company-1',
+    startDate,
+    endDate,
+    true
+  )
+}
+
 describe('Relatórios Google Meu Negócio', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 30, 22, 30))
+  })
+
   afterEach(() => {
     cleanup()
+    vi.useRealTimers()
+    profileQuery.mockReset()
+    adsQuery.mockReset()
+    keywordsQuery.mockReset()
+    reports.profileError = null
+    reports.fetching = false
     loadProfile.mockReset()
     loadAds.mockReset()
     loadKeywords.mockReset()
@@ -168,7 +226,6 @@ describe('Relatórios Google Meu Negócio', () => {
     loadAds.mockResolvedValue({})
     loadKeywords.mockResolvedValue({})
     renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'Atualizar' }))
     expect(await screen.findByText('Lavanderia')).toBeInTheDocument()
     expect(screen.getByText('2.50')).toBeInTheDocument()
     expect(screen.getAllByText('Impressões').length).toBeGreaterThan(0)
@@ -198,6 +255,94 @@ describe('Relatórios Google Meu Negócio', () => {
     expect(
       screen.getByText('Selecione a conta do Google Ads em Conexão')
     ).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Atualizar' })).toBeInTheDocument()
+    expectProfileRange('2026-11-30', '2026-12-29')
+    expect(adsQuery).toHaveBeenLastCalledWith(
+      'company-1',
+      '2026-11-30',
+      '2026-12-29',
+      false
+    )
+  })
+
+  it('carrega os últimos 30 dias ao abrir a tela', () => {
+    connect()
+    renderPage()
+    expectProfileRange('2026-11-30', '2026-12-29')
+    expect(adsQuery).toHaveBeenLastCalledWith(
+      'company-1',
+      '2026-11-30',
+      '2026-12-29',
+      true
+    )
+    expect(keywordsQuery).toHaveBeenLastCalledWith(
+      'company-1',
+      '2026-12',
+      '2026-12',
+      true
+    )
+    expect(
+      screen.getByRole('button', { name: 'Selecionar período' })
+    ).toHaveTextContent('Últimos 30 dias')
+    expect(screen.getByText('30/11/2026 a 29/12/2026')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['Últimos 7 dias', '2026-12-23'],
+    ['Últimos 14 dias', '2026-12-16'],
+    ['Últimos 90 dias', '2026-10-01'],
+  ])('troca o período para %s', async (label, startDate) => {
+    connect()
+    renderPage()
+    await openPeriodFilter()
+    fireEvent.click(screen.getByRole('button', { name: label }))
+    await waitFor(() => expectProfileRange(startDate, '2026-12-29'))
+  })
+
+  it('aplica um intervalo personalizado', async () => {
+    connect()
+    renderPage()
+    fireEvent.click(await openPeriodFilter())
+    fireEvent.change(await screen.findByLabelText('Data inicial'), {
+      target: { value: '01/10/2026' },
+    })
+    fireEvent.change(screen.getByLabelText('Data final'), {
+      target: { value: '15/10/2026' },
+    })
+    expectProfileRange('2026-11-30', '2026-12-29')
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
+    await waitFor(() => expectProfileRange('2026-10-01', '2026-10-15'))
+    expect(keywordsQuery).toHaveBeenLastCalledWith(
+      'company-1',
+      '2026-10',
+      '2026-10',
+      true
+    )
+  })
+
+  it('atualiza os relatórios manualmente', () => {
+    connect()
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Atualizar relatórios' }))
+    expect(loadProfile).toHaveBeenCalled()
+    expect(loadKeywords).toHaveBeenCalled()
+    expect(loadAds).toHaveBeenCalled()
+  })
+
+  it('mostra carregamento enquanto o relatório chega', () => {
+    connect(null)
+    reports.fetching = true
+    renderPage()
+    expect(
+      screen.getByRole('status', { name: 'Carregando relatório' })
+    ).toBeInTheDocument()
+  })
+
+  it('permite tentar de novo quando o relatório falha', () => {
+    connect(null)
+    reports.profileError = new Error('Google fora do ar')
+    renderPage()
+    expect(screen.getByText('Google fora do ar')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }))
+    expect(loadProfile).toHaveBeenCalled()
   })
 })

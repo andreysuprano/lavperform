@@ -51,6 +51,12 @@ const PRESET_LABEL: Record<DateRangePreset, string> = {
   7: 'Últimos 7 dias',
   14: 'Últimos 14 dias',
   30: 'Últimos 30 dias',
+  90: 'Últimos 90 dias',
+}
+
+/** Abaixo de `lg` só o segundo mês fica visível. */
+function showsTwoMonths() {
+  return window.matchMedia('(min-width: 64em)').matches
 }
 
 function DateRangeFilterComponent({
@@ -62,6 +68,7 @@ function DateRangeFilterComponent({
   maxRangeDays = MAX_RANGE_DAYS,
   presets = DEFAULT_PRESETS,
   allowCustom = true,
+  colorPalette,
 }: DateRangeFilterProps) {
   const isControlled = value !== undefined
   const [internal, setInternal] = useState<DateRangeValue>(
@@ -164,7 +171,7 @@ function DateRangeFilterComponent({
       const parsed = fromBR(masked)
       if (parsed) {
         setDraftStart(parsed)
-        setLeftMonth(addMonths(parsed, 0))
+        setLeftMonth(addMonths(parsed, showsTwoMonths() ? 0 : -1))
         lastSelectionRef.current = 'end'
       }
     },
@@ -254,7 +261,10 @@ function DateRangeFilterComponent({
 
   return (
     <Popover.Root
-      onOpenChange={(d) => setOpen(d.open)}
+      onOpenChange={(d) => {
+        if (d.open) setMode(current.kind === 'custom' ? 'custom' : 'presets')
+        setOpen(d.open)
+      }}
       open={open}
       positioning={{
         placement: 'bottom-end',
@@ -271,6 +281,7 @@ function DateRangeFilterComponent({
           borderColor="border.emphasized"
           borderWidth="1px"
           color="fg"
+          colorPalette={colorPalette}
           disabled={disabled}
           flexShrink={0}
           fontWeight="medium"
@@ -324,6 +335,7 @@ function DateRangeFilterComponent({
           <Popover.Content
             bg="bg.panel"
             borderColor="border.muted"
+            colorPalette={colorPalette}
             maxH={{ base: 'calc(100vh - 32px)', md: 'unset' }}
             maxW={{
               base: 'calc(100vw - 16px)',
@@ -435,6 +447,7 @@ function DateRangeFilterComponent({
                         De
                       </Text>
                       <Input
+                        aria-label="Data inicial"
                         bg="bg"
                         borderColor={
                           draftStartText && !fromBR(draftStartText)
@@ -469,6 +482,7 @@ function DateRangeFilterComponent({
                         Até
                       </Text>
                       <Input
+                        aria-label="Data final"
                         bg="bg"
                         borderColor={
                           draftEndText && !fromBR(draftEndText)
@@ -492,24 +506,24 @@ function DateRangeFilterComponent({
                     gap={{ base: 2, lg: 6 }}
                     onMouseLeave={() => setHover(null)}
                   >
-                    <Calendar
-                      end={draftEnd}
-                      hideNext
-                      hover={hover}
-                      onHover={setHover}
-                      onNavigate={(delta) =>
-                        setLeftMonth((m) => addMonths(m, delta))
-                      }
-                      onSelect={handleDaySelect}
-                      start={draftStart}
-                      visibleMonth={leftMonth}
-                    />
-                    <Box
-                      display={{ base: 'none', lg: 'block' }}
-                    >
+                    <Box display={{ base: 'none', lg: 'block' }}>
                       <Calendar
                         end={draftEnd}
-                        hidePrev
+                        hideNext
+                        hover={hover}
+                        onHover={setHover}
+                        onNavigate={(delta) =>
+                          setLeftMonth((m) => addMonths(m, delta))
+                        }
+                        onSelect={handleDaySelect}
+                        start={draftStart}
+                        visibleMonth={leftMonth}
+                      />
+                    </Box>
+                    <Box>
+                      <Calendar
+                        end={draftEnd}
+                        hidePrev="lg"
                         hover={hover}
                         onHover={setHover}
                         onNavigate={(delta) =>
