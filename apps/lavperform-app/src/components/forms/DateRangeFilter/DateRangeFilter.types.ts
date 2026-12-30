@@ -1,4 +1,4 @@
-export type DateRangePreset = 1 | 7 | 14 | 30
+export type DateRangePreset = 1 | 7 | 14 | 30 | 90
 
 export type DateRangeValue =
   | { kind: 'preset'; days: DateRangePreset }
@@ -21,4 +21,6 @@ export type DateRangeFilterProps = {
   presets?: DateRangePreset[]
   /** Permite ocultar a opção "Personalizado" caso necessário. */
   allowCustom?: boolean
+  /** Paleta do Chakra aplicada ao gatilho e ao painel (ex.: "brand"). */
+  colorPalette?: string
 }

@@ -8,6 +8,7 @@ import {
   isSameDay,
   monthGrid,
   MONTHS_PT,
+  toBR,
   today,
   WEEKDAYS_PT_SHORT,
 } from './utils'
@@ -25,7 +26,7 @@ type CalendarProps = {
   onSelect: (d: Date) => void
   onNavigate: (delta: number) => void
   /** Mostra apenas a seta apropriada quando parte de um painel de 2 meses. */
-  hidePrev?: boolean
+  hidePrev?: boolean | 'lg'
   hideNext?: boolean
   /** Próximo mês (para desabilitar navegação ao bater no outro). */
   siblingMonth?: Date
@@ -75,7 +76,13 @@ function CalendarComponent({
           rounded="full"
           size="xs"
           variant="ghost"
-          visibility={hidePrev ? 'hidden' : 'visible'}
+          visibility={
+            hidePrev === 'lg'
+              ? { base: 'visible', lg: 'hidden' }
+              : hidePrev
+                ? 'hidden'
+                : 'visible'
+          }
         >
           <LuChevronLeft />
         </IconButton>
@@ -166,6 +173,7 @@ function CalendarComponent({
                       ? 'colorPalette.solid'
                       : 'colorPalette.muted',
                 }}
+                aria-label={toBR(d)}
                 aria-pressed={isStart || isEnd}
                 bg={
                   isStart || isEnd
