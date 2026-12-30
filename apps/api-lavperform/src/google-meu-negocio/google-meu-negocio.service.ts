@@ -7,6 +7,7 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { TokenCipher } from '../social-publishing/token-cipher';
 import { GmbApiClient } from './gmb-api.client';
+import { withOriginalReviewText } from './review-text';
 
 type ConnectionRow = { id: string; email: string; status: string };
 
@@ -203,7 +204,7 @@ export class GoogleMeuNegocioService {
         reviews?: unknown[];
         nextPageToken?: string;
       }>(apiKey, 'GET', `/v1/locations/${row.locationId}/reviews${suffix}`);
-      reviews.push(...(page.reviews ?? []));
+      reviews.push(...(page.reviews ?? []).map(withOriginalReviewText));
       pageToken = refresh ? page.nextPageToken : undefined;
     } while (pageToken);
     return { reviews };
@@ -236,11 +237,13 @@ export class GoogleMeuNegocioService {
     comment: string,
   ) {
     const { row, apiKey } = await this.requireSelection(companyId);
-    return this.gmb.request(
-      apiKey,
-      'PUT',
-      `/v1/locations/${row.locationId}/reviews/${reviewId}/reply`,
-      { comment },
+    return withOriginalReviewText(
+      await this.gmb.request(
+        apiKey,
+        'PUT',
+        `/v1/locations/${row.locationId}/reviews/${reviewId}/reply`,
+        { comment },
+      ),
     );
   }
 

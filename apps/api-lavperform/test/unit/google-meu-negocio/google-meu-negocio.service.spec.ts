@@ -103,6 +103,26 @@ describe('GoogleMeuNegocioService', () => {
     );
   });
 
+  it('drops the Google translation from listed reviews', async () => {
+    prisma.companyGoogleBusiness.findUnique.mockResolvedValue({
+      encryptedApiKey: 'enc:gmb_old',
+      connectionId: 'conn-1',
+      locationId: 'loc-1',
+    });
+    gmb.request.mockResolvedValue({
+      reviews: [
+        {
+          reviewId: 'r1',
+          comment: 'Ótimo\n\n(Translated by Google)\nGreat',
+          replyComment: null,
+        },
+      ],
+    });
+    await expect(service.listReviews('u1', 'c1')).resolves.toEqual({
+      reviews: [{ reviewId: 'r1', comment: 'Ótimo', replyComment: null }],
+    });
+  });
+
   it('forwards a review reply', async () => {
     prisma.companyGoogleBusiness.findUnique.mockResolvedValue({
       encryptedApiKey: 'enc:gmb_old',
