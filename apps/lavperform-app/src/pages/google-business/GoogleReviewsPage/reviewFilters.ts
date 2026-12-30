@@ -4,7 +4,7 @@ import { starCount } from '../parseGoogleProfileReport'
 
 export type ReviewFilters = {
   stars: 'all' | '1' | '2' | '3' | '4' | '5'
-  reply: 'all' | 'answered' | 'unanswered'
+  reply: 'all' | 'answered' | 'unanswered' | 'needs-human'
   sort: 'newest' | 'oldest' | 'stars-asc' | 'stars-desc'
 }
 
@@ -49,6 +49,7 @@ export function filterReviews(reviews: GoogleReview[], filters: ReviewFilters) {
       }
       if (filters.reply === 'answered') return Boolean(review.replyComment)
       if (filters.reply === 'unanswered') return !review.replyComment
+      if (filters.reply === 'needs-human') return Boolean(review.needsHuman)
       return true
     })
     .sort((left, right) => {

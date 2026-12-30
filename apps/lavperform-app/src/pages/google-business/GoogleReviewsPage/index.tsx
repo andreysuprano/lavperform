@@ -1,5 +1,6 @@
 import {
   Avatar,
+  Badge,
   Box,
   Button,
   Flex,
@@ -32,7 +33,6 @@ import {
   DEFAULT_REVIEW_FILTERS,
   filterReviews,
   formatReviewDate,
-  isDefaultView,
   reviewDate,
 } from './reviewFilters'
 import { ReviewFiltersBar } from './ReviewFiltersBar'
@@ -93,7 +93,17 @@ function ReviewCard({
           ) : null}
         </Avatar.Root>
         <Box flex={1}>
-          <Text fontWeight="semibold">{name}</Text>
+          <Flex
+            align="center"
+            columnGap={2}
+            justify="space-between"
+            wrap="wrap"
+          >
+            <Text fontWeight="semibold">{name}</Text>
+            {review.needsHuman ? (
+              <Badge colorPalette="orange">Precisa da sua resposta</Badge>
+            ) : null}
+          </Flex>
           <Flex
             align="center"
             columnGap={2}
@@ -193,10 +203,9 @@ export function GoogleReviewsPage() {
     () => filterReviews(reviews.data?.reviews ?? [], filters),
     [reviews.data?.reviews, filters]
   )
-  // Com filtro ou outra ordem, a lista fica única para respeitar a escolha.
-  const grouped = isDefaultView(filters)
-  const pending = grouped ? list.filter((review) => review.needsHuman) : []
-  const others = grouped ? list.filter((review) => !review.needsHuman) : list
+  const pendingCount = (reviews.data?.reviews ?? []).filter(
+    (review) => review.needsHuman
+  ).length
 
   async function sendReply(reviewId: string) {
     setError('')
@@ -308,6 +317,7 @@ export function GoogleReviewsPage() {
               <ReviewFiltersBar
                 filters={filters}
                 onChange={setFilters}
+                pending={pendingCount}
                 shown={list.length}
                 total={total}
               />
@@ -317,33 +327,8 @@ export function GoogleReviewsPage() {
                 Nenhuma avaliação encontrada com esses filtros.
               </Text>
             ) : null}
-            {pending.length > 0 ? (
-              <Stack gap={3}>
-                <Text fontWeight="semibold">Precisam da sua resposta</Text>
-                {pending.map((review) => (
-                  <ReviewCard
-                    drafts={drafts}
-                    key={review.reviewId}
-                    onDelete={(reviewId) => {
-                      void removeReply.mutateAsync(reviewId)
-                    }}
-                    onDraft={(reviewId, value) =>
-                      setDrafts((current) => ({
-                        ...current,
-                        [reviewId]: value,
-                      }))
-                    }
-                    onReply={(reviewId) => {
-                      void sendReply(reviewId)
-                    }}
-                    pending={reply.isPending}
-                    review={review}
-                  />
-                ))}
-              </Stack>
-            ) : null}
             <Stack gap={3}>
-              {others.map((review) => (
+              {list.map((review) => (
                 <ReviewCard
                   drafts={drafts}
                   key={review.reviewId}

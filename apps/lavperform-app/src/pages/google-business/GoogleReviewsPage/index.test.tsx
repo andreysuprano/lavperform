@@ -177,7 +177,7 @@ describe('Avaliações Google Meu Negócio', () => {
     expect(
       screen.getByText('Responder avaliações automaticamente')
     ).toBeInTheDocument()
-    expect(screen.getByText('Precisam da sua resposta')).toBeInTheDocument()
+    expect(screen.getByText('Precisa da sua resposta')).toBeInTheDocument()
     expect(screen.getByText('Demorou')).toBeInTheDocument()
     expect(screen.getByText('Ótimo')).toBeInTheDocument()
   })
@@ -246,6 +246,21 @@ describe('Avaliações Google Meu Negócio', () => {
 
       choose('Resposta', 'unanswered')
       expect(order()).toEqual(['Razoável', 'Demorou'])
+    })
+
+    it('aplica a ordem mais recente desde a abertura', () => {
+      renderList()
+      expect(screen.getByLabelText('Ordenar por')).toHaveValue('newest')
+      expect(order()).toEqual(['Ótimo', 'Razoável', 'Demorou'])
+    })
+
+    it('mostra só as avaliações que precisam de resposta humana', () => {
+      renderList()
+      fireEvent.click(
+        screen.getByRole('button', { name: '1 precisa da sua resposta' })
+      )
+      expect(order()).toEqual(['Demorou'])
+      expect(screen.getByLabelText('Resposta')).toHaveValue('needs-human')
     })
 
     it('ordena todas as avaliações numa lista só', () => {

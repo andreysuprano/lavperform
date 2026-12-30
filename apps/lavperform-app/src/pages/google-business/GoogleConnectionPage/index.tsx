@@ -22,6 +22,7 @@ import {
 } from '@/hooks/queries/useGoogleMeuNegocio'
 
 import { GooglePageShell } from '../GooglePageShell'
+import { DisconnectGoogleDialog } from './DisconnectGoogleDialog'
 
 export function GoogleConnectionPage() {
   const { selectedCompany } = useAuth()
@@ -134,16 +135,21 @@ export function GoogleConnectionPage() {
               {status.data.connections.map((connection) => (
                 <Flex
                   align="center"
+                  gap={3}
                   justify="space-between"
                   key={connection.id}
+                  wrap="wrap"
                 >
-                  <Text fontWeight="medium">{connection.email}</Text>
-                  <Button
-                    onClick={() => disconnect.mutateAsync(connection.id)}
-                    variant="outline"
+                  <Text
+                    fontWeight="medium"
+                    overflowWrap="anywhere"
                   >
-                    Desconectar
-                  </Button>
+                    {connection.email}
+                  </Text>
+                  <DisconnectGoogleDialog
+                    email={connection.email}
+                    onConfirm={() => disconnect.mutateAsync(connection.id)}
+                  />
                 </Flex>
               ))}
             </Stack>
@@ -159,39 +165,67 @@ export function GoogleConnectionPage() {
             p={4}
           >
             <Text fontWeight="semibold">Seleção ativa</Text>
-            <NativeSelect.Root>
-              <NativeSelect.Field
-                onChange={(event) => setLocationId(event.target.value)}
-                value={locationId}
+            <Box>
+              <Text
+                asChild
+                color="fg.muted"
+                display="block"
+                fontSize="sm"
+                mb={1}
               >
-                <option value="">Selecione o perfil</option>
-                {(locations.data ?? []).map((location) => (
-                  <option
-                    key={location.locationId}
-                    value={location.locationId}
-                  >
-                    {location.title}
-                  </option>
-                ))}
-              </NativeSelect.Field>
-            </NativeSelect.Root>
-            <NativeSelect.Root>
-              <NativeSelect.Field
-                onChange={(event) => setAdsCustomerId(event.target.value)}
-                value={adsCustomerId}
+                <label htmlFor="google-location">Perfil do Google Meu Negócio</label>
+              </Text>
+              <NativeSelect.Root>
+                <NativeSelect.Field
+    cursor="pointer"
+    id="google-location"
+                  onChange={(event) => setLocationId(event.target.value)}
+                  value={locationId}
+                >
+                  <option value="">Selecione o perfil</option>
+                  {(locations.data ?? []).map((location) => (
+                    <option
+                      key={location.locationId}
+                      value={location.locationId}
+                    >
+                      {location.title}
+                    </option>
+                  ))}
+                </NativeSelect.Field>
+    <NativeSelect.Indicator />
+              </NativeSelect.Root>
+            </Box>
+            <Box>
+              <Text
+                asChild
+                color="fg.muted"
+                display="block"
+                fontSize="sm"
+                mb={1}
               >
-                <option value="">Selecione a conta Ads</option>
-                {(ads.data ?? []).map((customer) => (
-                  <option
-                    key={customer.customerId}
-                    value={customer.customerId}
-                  >
-                    {customer.descriptiveName || customer.customerId}
-                    {customer.manager ? ' (manager)' : ''}
-                  </option>
-                ))}
-              </NativeSelect.Field>
-            </NativeSelect.Root>
+                <label htmlFor="google-ads-customer">Conta do Google Ads</label>
+              </Text>
+              <NativeSelect.Root>
+                <NativeSelect.Field
+    cursor="pointer"
+    id="google-ads-customer"
+                  onChange={(event) => setAdsCustomerId(event.target.value)}
+                  value={adsCustomerId}
+                >
+                  <option value="">Selecione a conta Ads</option>
+                  {(ads.data ?? []).map((customer) => (
+                    <option
+                      key={customer.customerId}
+                      value={customer.customerId}
+                    >
+                      {customer.descriptiveName || customer.customerId}
+                      {customer.manager ? ' (manager)' : ''}
+                    </option>
+                  ))}
+                </NativeSelect.Field>
+    <NativeSelect.Indicator />
+              </NativeSelect.Root>
+            </Box>
             <Button
               alignSelf="flex-start"
               bg="#093A58"

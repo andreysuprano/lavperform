@@ -52,6 +52,11 @@ describe('filterReviews', () => {
     expect(ids({ reply: 'unanswered', stars: '5' })).toEqual(['b'])
   })
 
+  it('filtra as que precisam de resposta humana', () => {
+    const input = [{ ...list[2], needsHuman: true }, list[1]]
+    expect(ids({ reply: 'needs-human' }, input)).toEqual(['c'])
+  })
+
   it('ordena da mais antiga para a mais recente', () => {
     expect(ids({ sort: 'oldest' })).toEqual(['c', 'a', 'b', 'd'])
   })

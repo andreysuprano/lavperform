@@ -26,6 +26,7 @@ const FIELDS: Array<{
       ['all', 'Todas'],
       ['answered', 'Respondidas'],
       ['unanswered', 'Não respondidas'],
+      ['needs-human', 'Precisam de você'],
     ],
   },
   {
@@ -43,11 +44,14 @@ const FIELDS: Array<{
 export function ReviewFiltersBar({
   filters,
   onChange,
+  pending = 0,
   shown,
   total,
 }: {
   filters: ReviewFilters
   onChange: (filters: ReviewFilters) => void
+  /** Avaliações que precisam de resposta humana. */
+  pending?: number
   shown: number
   total: number
 }) {
@@ -105,6 +109,7 @@ export function ReviewFiltersBar({
         justify="space-between"
         minH={8}
         mt={2}
+        wrap="wrap"
       >
         <Text
           color="fg.muted"
@@ -114,7 +119,22 @@ export function ReviewFiltersBar({
             ? `${total} ${total === 1 ? 'avaliação' : 'avaliações'}`
             : `${shown} de ${total} avaliações`}
         </Text>
-        {isDefaultView(filters) ? null : (
+        {isDefaultView(filters) ? (
+          pending > 0 ? (
+            <Button
+              colorPalette="orange"
+              onClick={() =>
+                onChange({ ...filters, reply: 'needs-human' })
+              }
+              size="xs"
+              variant="subtle"
+            >
+              {pending === 1
+                ? '1 precisa da sua resposta'
+                : `${pending} precisam da sua resposta`}
+            </Button>
+          ) : null
+        ) : (
           <Button
             onClick={() => onChange(DEFAULT_REVIEW_FILTERS)}
             size="xs"
