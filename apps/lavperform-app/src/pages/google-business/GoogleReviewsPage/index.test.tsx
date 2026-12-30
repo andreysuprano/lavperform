@@ -31,6 +31,7 @@ const reviews = vi.hoisted(() => ({
     comment: string | null
     replyComment: string | null
     needsHuman?: boolean
+    createTime?: string | null
   }>,
 }))
 
@@ -179,5 +180,80 @@ describe('Avaliações Google Meu Negócio', () => {
     expect(screen.getByText('Precisam da sua resposta')).toBeInTheDocument()
     expect(screen.getByText('Demorou')).toBeInTheDocument()
     expect(screen.getByText('Ótimo')).toBeInTheDocument()
+  })
+
+  describe('filtros e ordenação', () => {
+    const base = { reviewerName: 'Ana', reviewerPhotoUrl: null }
+
+    function order() {
+      return screen
+        .getAllByText(/^(Demorou|Ótimo|Razoável)$/)
+        .map((item) => item.textContent)
+    }
+
+    function choose(label: string, value: string) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value } })
+    }
+
+    function renderList() {
+      reviews.data = [
+        {
+          ...base,
+          reviewId: 'r1',
+          starRating: 'TWO',
+          comment: 'Demorou',
+          replyComment: null,
+          needsHuman: true,
+          createTime: '2026-12-01T15:00:00.000Z',
+        },
+        {
+          ...base,
+          reviewId: 'r2',
+          starRating: 'FIVE',
+          comment: 'Ótimo',
+          replyComment: 'Obrigado',
+          createTime: '2026-12-20T15:00:00.000Z',
+        },
+        {
+          ...base,
+          reviewId: 'r3',
+          starRating: 'FOUR',
+          comment: 'Razoável',
+          replyComment: null,
+          createTime: '2026-12-10T15:00:00.000Z',
+        },
+      ]
+      renderPage()
+    }
+
+    it('mostra a data em que a avaliação foi escrita', () => {
+      renderList()
+      expect(screen.getByText(/20\/12\/2026/)).toBeInTheDocument()
+    })
+
+    it('filtra por estrelas e por resposta', () => {
+      renderList()
+      choose('Estrelas', '5')
+      expect(order()).toEqual(['Ótimo'])
+
+      choose('Resposta', 'unanswered')
+      expect(
+        screen.getByText('Nenhuma avaliação encontrada com esses filtros.')
+      ).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }))
+      expect(order()).toHaveLength(3)
+
+      choose('Resposta', 'unanswered')
+      expect(order()).toEqual(['Razoável', 'Demorou'])
+    })
+
+    it('ordena todas as avaliações numa lista só', () => {
+      renderList()
+      choose('Ordenar por', 'stars-desc')
+      expect(order()).toEqual(['Ótimo', 'Razoável', 'Demorou'])
+      choose('Ordenar por', 'oldest')
+      expect(order()).toEqual(['Demorou', 'Razoável', 'Ótimo'])
+    })
   })
 })
